@@ -1,1 +1,123 @@
 @import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────
+   PCCI New Marikina — design tokens (v2 "Built for Business")
+   See BRAND.md for usage rules.
+   ────────────────────────────────────────────────────────────── */
+@theme {
+  --color-navy-950: #070d2b;
+  --color-navy-900: #0b1640;
+  --color-navy-800: #13225e;
+  --color-navy-700: #1c2f78;
+  --color-royal-600: #1e3fb8;
+  --color-royal-100: #dde5fa;
+  --color-royal-50: #eef2fc;
+  --color-gold-500: #e2ad12;
+  --color-gold-400: #f2c230;
+  --color-gold-100: #fbecb6;
+  --color-gold-50: #fdf7e1;
+  --color-green-700: #15803d;
+  --color-green-50: #ecf8f0;
+  --color-maroon-700: #9b1c31;
+  --color-ink: #121829;
+  --color-slate: #566078;
+  --color-line: #e3e6ee;
+  --color-surface: #f5f6f9;
+
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-balance;
+    letter-spacing: -0.022em;
+  }
+
+  ::selection {
+    background: var(--color-gold-100);
+    color: var(--color-navy-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-royal-600);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8;
+  }
+
+  .eyebrow {
+    @apply text-xs font-bold tracking-[0.14em] uppercase;
+  }
+
+  .field-input {
+    @apply w-full rounded-lg border border-line bg-white px-4 py-3 text-[15px] text-ink transition outline-none placeholder:text-slate/60;
+  }
+  .field-input:hover {
+    @apply border-slate/40;
+  }
+  .field-input:focus {
+    @apply border-royal-600;
+    box-shadow: 0 0 0 3px rgb(30 63 184 / 0.12);
+  }
+  .field-input[aria-invalid="true"] {
+    @apply border-maroon-700;
+    box-shadow: 0 0 0 3px rgb(155 28 49 / 0.08);
+  }
+
+  .link-arrow {
+    @apply inline-flex items-center gap-1.5 font-semibold text-royal-600 transition-colors hover:text-navy-900;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .pb-safe {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
