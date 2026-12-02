@@ -9,10 +9,11 @@ export const Affiliates = memo(() => {
   return (
     <div className="relative w-full bg-surface">
       <PageHeader
-        crumb="Affiliates"
-        eyebrow="Affiliates directory"
-        title="Organisations we work with"
-        intro="Government agencies, industry associations, schools and civic groups that partner with the chamber."
+        crumb="Affiliates & partners"
+        parents={[{ label: 'Directory' }]}
+        eyebrow="Affiliates & partners"
+        title="Institutional partners of the chamber"
+        intro="Government offices, agencies, banks, schools and associations that work with PCCI New Marikina — and what each partnership means for members."
         nextBg="var(--color-surface)"
       />
       <div className="container-page pb-24 pt-6">

@@ -1,30 +1,56 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { AnimatePresence } from 'motion/react';
 import { useLenis } from 'lenis/react';
 import { SmoothScroller } from './shared/components/SmoothScroller';
+import { SessionProvider } from './shared/components/SessionProvider';
 import { Navbar } from './shared/components/Navbar';
 import { Footer } from './shared/components/Footer';
 import { PageShell } from './shared/components/PageShell';
 import { Loader } from './shared/components/Loader';
 import { ScrollProgress } from './shared/components/ScrollProgress';
 
-/* Page-level views — one per navbar tab, all lazy-loaded. */
-const loadHome = () => import('./features/home/views/Home').then((m) => ({ default: m.Home }));
-const loadAbout = () => import('./features/about/views/About').then((m) => ({ default: m.About }));
-const loadMembers = () => import('./features/members/views/Members').then((m) => ({ default: m.Members }));
-const loadAffiliates = () => import('./features/affiliates/views/Affiliates').then((m) => ({ default: m.Affiliates }));
-const loadEvents = () => import('./features/events/views/Events').then((m) => ({ default: m.Events }));
-const loadJoin = () => import('./features/join/views/Join').then((m) => ({ default: m.Join }));
-const loadNotFound = () => import('./shared/components/NotFound').then((m) => ({ default: m.NotFound }));
+/* Page-level views — one feature folder per navigation tab, all lazy-loaded. */
+const named = <T extends Record<string, unknown>>(loader: () => Promise<T>, key: keyof T) => () =>
+  loader().then((m) => ({ default: m[key] as unknown as ComponentType }));
 
-const Home = lazy(loadHome);
-const About = lazy(loadAbout);
-const Members = lazy(loadMembers);
-const Affiliates = lazy(loadAffiliates);
-const Events = lazy(loadEvents);
-const Join = lazy(loadJoin);
-const NotFound = lazy(loadNotFound);
+const loaders = {
+  home: named(() => import('./features/home/views/Home'), 'Home'),
+  about: named(() => import('./features/about/views/About'), 'About'),
+  news: named(() => import('./features/news/views/News'), 'News'),
+  article: named(() => import('./features/news/views/ArticlePage'), 'ArticlePage'),
+  resources: named(() => import('./features/resources/views/Resources'), 'Resources'),
+  gallery: named(() => import('./features/gallery/views/Gallery'), 'Gallery'),
+  contact: named(() => import('./features/contact/views/Contact'), 'Contact'),
+  members: named(() => import('./features/members/views/Members'), 'Members'),
+  memberProfile: named(() => import('./features/members/views/MemberProfile'), 'MemberProfile'),
+  affiliates: named(() => import('./features/affiliates/views/Affiliates'), 'Affiliates'),
+  events: named(() => import('./features/events/views/Events'), 'Events'),
+  eventDetail: named(() => import('./features/events/views/EventDetail'), 'EventDetail'),
+  join: named(() => import('./features/join/views/Join'), 'Join'),
+  paymentLink: named(() => import('./features/join/views/PaymentLink'), 'PaymentLink'),
+  login: named(() => import('./features/auth/views/Login'), 'Login'),
+  portal: named(() => import('./features/portal/views/Portal'), 'Portal'),
+  notFound: named(() => import('./shared/components/NotFound'), 'NotFound'),
+};
+
+const Home = lazy(loaders.home);
+const About = lazy(loaders.about);
+const News = lazy(loaders.news);
+const ArticlePage = lazy(loaders.article);
+const Resources = lazy(loaders.resources);
+const Gallery = lazy(loaders.gallery);
+const Contact = lazy(loaders.contact);
+const Members = lazy(loaders.members);
+const MemberProfile = lazy(loaders.memberProfile);
+const Affiliates = lazy(loaders.affiliates);
+const Events = lazy(loaders.events);
+const EventDetail = lazy(loaders.eventDetail);
+const Join = lazy(loaders.join);
+const PaymentLink = lazy(loaders.paymentLink);
+const Login = lazy(loaders.login);
+const Portal = lazy(loaders.portal);
+const NotFound = lazy(loaders.notFound);
 
 const page = (node: ReactNode) => (
   <PageShell>
@@ -32,15 +58,16 @@ const page = (node: ReactNode) => (
   </PageShell>
 );
 
+/** The portal animates as one page; everything else per pathname. */
+const transitionKey = (pathname: string) => (pathname.startsWith('/portal') ? '/portal' : pathname);
+
 function AnimatedRoutes() {
   const location = useLocation();
   const lenis = useLenis();
 
-  // Warm up the other pages once the first one has painted.
+  // Warm up page chunks once the first page has painted.
   useEffect(() => {
-    const id = window.setTimeout(() => {
-      [loadHome, loadAbout, loadMembers, loadAffiliates, loadEvents, loadJoin].forEach((l) => void l());
-    }, 2500);
+    const id = window.setTimeout(() => Object.values(loaders).forEach((l) => void l()), 2500);
     return () => window.clearTimeout(id);
   }, []);
 
@@ -52,13 +79,23 @@ function AnimatedRoutes() {
         window.scrollTo(0, 0);
       }}
     >
-      <Routes location={location} key={location.pathname}>
+      <Routes location={location} key={transitionKey(location.pathname)}>
         <Route path="/" element={page(<Home />)} />
         <Route path="/about" element={page(<About />)} />
+        <Route path="/news" element={page(<News />)} />
+        <Route path="/news/:slug" element={page(<ArticlePage />)} />
+        <Route path="/resources" element={page(<Resources />)} />
+        <Route path="/gallery" element={page(<Gallery />)} />
+        <Route path="/contact" element={page(<Contact />)} />
         <Route path="/members" element={page(<Members />)} />
+        <Route path="/members/:slug" element={page(<MemberProfile />)} />
         <Route path="/affiliates" element={page(<Affiliates />)} />
         <Route path="/events" element={page(<Events />)} />
+        <Route path="/events/:slug" element={page(<EventDetail />)} />
         <Route path="/join" element={page(<Join />)} />
+        <Route path="/pay/:token" element={page(<PaymentLink />)} />
+        <Route path="/login" element={page(<Login />)} />
+        <Route path="/portal/*" element={page(<Portal />)} />
         <Route path="*" element={page(<NotFound />)} />
       </Routes>
     </AnimatePresence>
@@ -67,14 +104,16 @@ function AnimatedRoutes() {
 
 function App() {
   return (
-    <SmoothScroller>
-      <ScrollProgress />
-      <Navbar />
-      <main id="main" className="relative">
-        <AnimatedRoutes />
-      </main>
-      <Footer />
-    </SmoothScroller>
+    <SessionProvider>
+      <SmoothScroller>
+        <ScrollProgress />
+        <Navbar />
+        <main id="main" className="relative">
+          <AnimatedRoutes />
+        </main>
+        <Footer />
+      </SmoothScroller>
+    </SessionProvider>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
-import { fetchEvents, fetchPillars, fetchSupporters, getSiteConfig } from '../../../shared/models/apiService';
-import type { ChamberEvent, Pillar, Supporter } from '../../../shared/models/types';
+import { fetchAffiliates, fetchArticles, fetchEvents, fetchMembers, fetchStats, getSiteConfig } from '../../../shared/models/apiService';
+import type { Affiliate, Article, ChamberEvent, Member, Stat } from '../../../shared/models/types';
 
 export interface QuickAction {
   id: 'join' | 'events' | 'directory';
@@ -14,35 +14,39 @@ export interface QuickAction {
 /** ViewModel for the Home page. */
 export const useHomeViewModel = () => {
   const siteConfig = getSiteConfig();
-  const pillars = useAsyncResource<Pillar[]>(fetchPillars, [], 'Could not load programmes.');
-  const events = useAsyncResource<ChamberEvent[]>(fetchEvents, [], 'Could not load events.');
-  const supporters = useAsyncResource<Supporter[]>(fetchSupporters, [], 'Could not load partners.');
+  const stats = useAsyncResource<Stat[]>(fetchStats, []);
+  const events = useAsyncResource<ChamberEvent[]>(fetchEvents, []);
+  const members = useAsyncResource<Member[]>(fetchMembers, []);
+  const affiliates = useAsyncResource<Affiliate[]>(fetchAffiliates, []);
+  const articles = useAsyncResource<Article[]>(fetchArticles, []);
 
-  const upcoming = useMemo(() => events.data.filter((e) => e.status === 'upcoming').slice(0, 3), [events.data]);
-  const highlight = useMemo(() => events.data.find((e) => e.status === 'past' && e.posterUrl) ?? null, [events.data]);
+  const upcoming = useMemo(
+    () => events.data.filter((e) => e.status === 'upcoming').sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')),
+    [events.data],
+  );
+  const featuredMembers = useMemo(() => members.data.filter((m) => m.featured).slice(0, 6), [members.data]);
+  // Published articles first; samples only fill remaining slots.
+  const latestNews = useMemo(
+    () => [...articles.data.filter((a) => !a.isPlaceholder), ...articles.data.filter((a) => a.isPlaceholder)].slice(0, 3),
+    [articles.data],
+  );
 
   const quickActions: QuickAction[] = [
-    { id: 'join', title: 'Become a member', body: 'Register in about two minutes and settle annual dues online.', to: '/join', cta: 'Start registration' },
-    { id: 'events', title: 'Register for an event', body: 'Seminars, general assemblies and networking nights.', to: '/events', cta: 'See upcoming events' },
-    { id: 'directory', title: 'Find a member business', body: 'Search the directory by name, category or barangay.', to: '/members', cta: 'Open the directory' },
-  ];
-
-  const stats = [
-    { value: siteConfig.founded, label: 'Year the chapter was founded', plain: true },
-    { value: pillars.data.length || 4, label: 'Core programmes for members' },
-    { value: supporters.data.length || 12, label: 'Partner brands at our last Business Leadership Night' },
+    { id: 'join', title: 'Apply for membership', body: 'Submit your application and documents online. Pay only after approval.', to: '/join', cta: 'Start application' },
+    { id: 'events', title: 'Register for an event', body: 'Member rates apply automatically when you’re logged in.', to: '/events', cta: 'See upcoming events' },
+    { id: 'directory', title: 'Find a member business', body: 'Search by industry, barangay or business type.', to: '/members', cta: 'Open the directory' },
   ];
 
   return {
     siteConfig,
+    stats: stats.data,
+    statsArePlaceholder: stats.data.some((s) => s.isPlaceholder),
     quickActions,
-    stats,
-    pillars: pillars.data,
     upcoming,
-    highlight,
-    supporters: supporters.data,
-    isLoading: pillars.isLoading || events.isLoading,
-    error: pillars.error ?? events.error ?? supporters.error,
+    featuredMembers,
+    affiliates: affiliates.data,
+    latestNews,
+    isLoadingEvents: events.isLoading,
   };
 };
 

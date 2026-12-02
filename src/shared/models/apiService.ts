@@ -1,122 +1,305 @@
 /**
  * MODEL — API service.
  *
- * Every function here is async and framework-agnostic. Today they resolve
- * mock data; when the Node.js backend is ready, replace the body of each
- * function with a `request()` call — ViewModels and Views don't change.
+ * Every function is framework-agnostic. Today they resolve mock data (with a
+ * small in-memory "database" so demo actions persist for the session). When
+ * the Node.js backend is ready, replace each body with a `request()` call —
+ * ViewModels and Views don't change.
  *
- * Payments: `createCheckout` / `confirmCheckout` are stubs shaped like a
- * hosted-checkout gateway (e.g. PayMongo / Xendit). The real versions must
- * run server-side; the browser should only ever receive a checkout URL.
+ * Payments are stubbed. Real gateway calls (PayMongo / Xendit / Dragonpay)
+ * must run server-side; the browser should only receive a checkout URL.
  */
 import * as data from './mockData';
 import type {
   Affiliate,
+  Album,
+  Article,
+  Attendee,
+  BankAccount,
+  BillingDetails,
   ChamberEvent,
-  CheckoutSession,
+  Committee,
+  DemoLogin,
   EventRegistration,
+  Inquiry,
+  LineItem,
   Member,
+  MemberAccount,
   MembershipApplication,
-  MembershipPlan,
+  MembershipTier,
   Milestone,
-  NavItem,
+  NavGroup,
   Officer,
+  OrgStatement,
   PaymentMethod,
   PaymentMethodId,
+  PaymentRecord,
   Pillar,
   RegistrantDetails,
+  RequiredDocument,
+  RequiredDocumentId,
+  Resource,
   SealPart,
   SiteConfig,
+  Stat,
   Supporter,
+  Ticket,
+  TierId,
 } from './types';
 
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '';
 
-const delay = <T>(value: T, ms = 450): Promise<T> =>
+const delay = <T>(value: T, ms = 350): Promise<T> =>
   new Promise((resolve) => setTimeout(() => resolve(structuredClone(value)), ms));
 
 /** Thin fetch wrapper for when the backend exists. */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  });
+  const res = await fetch(`${API_BASE_URL}${path}`, { headers: { 'Content-Type': 'application/json' }, ...init });
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return (await res.json()) as T;
 }
 
-const makeReference = (prefix: string): string => {
-  const stamp = Date.now().toString(36).toUpperCase().slice(-5);
-  const rand = Math.random().toString(36).toUpperCase().slice(2, 5);
-  return `${prefix}-${stamp}${rand}`;
+const code = (len = 4) => Math.random().toString(36).toUpperCase().slice(2, 2 + len).padEnd(len, 'X');
+const makeReference = (prefix: string) => `${prefix}-${new Date().getFullYear()}-${code(5)}`;
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* ── Mock "database" (accounts change when members pay, edit profiles, register) ── */
+
+const DB_KEY = 'pcci.mockdb.v1';
+interface MockDb {
+  accounts: MemberAccount[];
+  members: Member[];
+}
+const loadDb = (): MockDb => {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) return JSON.parse(raw) as MockDb;
+  } catch {
+    /* storage unavailable */
+  }
+  return { accounts: structuredClone(data.accounts), members: structuredClone(data.members) };
+};
+const db: MockDb = loadDb();
+const saveDb = () => {
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+  } catch {
+    /* storage unavailable */
+  }
+};
+/** Reset demo data (used by the login page). */
+export const resetDemoData = () => {
+  db.accounts = structuredClone(data.accounts);
+  db.members = structuredClone(data.members);
+  saveDb();
 };
 
-/* ── Content ─────────────────────────────────────────── */
+/* ── Site ────────────────────────────────────────────── */
 
-/** Static site config — synchronous so the shell never flashes. */
-export const getNavItems = (): NavItem[] => data.navItems;
+export const getNavGroups = (): NavGroup[] => data.navGroups;
 export const getSiteConfig = (): SiteConfig => data.siteConfig;
-export const fetchPillars = (): Promise<Pillar[]> => delay(data.pillars, 200);
-export const fetchSealParts = (): Promise<SealPart[]> => delay(data.sealParts, 200);
-export const fetchMilestones = (): Promise<Milestone[]> => delay(data.milestones, 200);
-export const fetchOfficers = (): Promise<Officer[]> => delay(data.officers, 300);
-export const fetchSupporters = (): Promise<Supporter[]> => delay(data.supporters, 200);
+export const fetchStats = (): Promise<Stat[]> => delay(data.stats, 150);
+
+/* ── About ───────────────────────────────────────────── */
+
+export const fetchPillars = (): Promise<Pillar[]> => delay(data.pillars, 150);
+export const fetchOrgStatement = (): Promise<OrgStatement> => delay(data.orgStatement, 150);
+export const fetchSealParts = (): Promise<SealPart[]> => delay(data.sealParts, 150);
+export const fetchMilestones = (): Promise<Milestone[]> => delay(data.milestones, 150);
+export const fetchOfficers = (): Promise<Officer[]> => delay(data.officers, 250);
+export const fetchCommittees = (): Promise<Committee[]> => delay(data.committees, 250);
+export const fetchSupporters = (): Promise<Supporter[]> => delay(data.supporters, 150);
 
 /* ── Directories ─────────────────────────────────────── */
 
-export const fetchMembers = (): Promise<Member[]> => delay(data.members, 600);
-export const fetchAffiliates = (): Promise<Affiliate[]> => delay(data.affiliates, 600);
+export const fetchMembers = (): Promise<Member[]> => delay(db.members, 450);
+export const fetchMemberBySlug = async (slug: string): Promise<Member | null> =>
+  delay(db.members.find((m) => m.slug === slug) ?? null, 300);
+export const fetchAffiliates = (): Promise<Affiliate[]> => delay(data.affiliates, 400);
 
 /* ── Events ──────────────────────────────────────────── */
 
-export const fetchEvents = (): Promise<ChamberEvent[]> => delay(data.events, 400);
+export const fetchEvents = (): Promise<ChamberEvent[]> => delay(data.events, 350);
+export const fetchEventBySlug = async (slug: string): Promise<ChamberEvent | null> =>
+  delay(data.events.find((e) => e.slug === slug) ?? null, 300);
+export const getEventById = (id: string): ChamberEvent | undefined => data.events.find((e) => e.id === id);
 
-export const fetchEventById = async (id: string): Promise<ChamberEvent | null> => {
-  const all = await fetchEvents();
-  return all.find((e) => e.id === id) ?? null;
+/* ── Content ─────────────────────────────────────────── */
+
+export const fetchArticles = (): Promise<Article[]> =>
+  delay([...data.articles].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')), 350);
+export const fetchArticleBySlug = async (slug: string): Promise<Article | null> =>
+  delay(data.articles.find((a) => a.slug === slug) ?? null, 250);
+export const fetchResources = (): Promise<Resource[]> => delay(data.resources, 350);
+export const fetchAlbums = (): Promise<Album[]> => delay(data.albums, 350);
+
+/** Returns a download URL, or a reason it can't be downloaded. */
+export const requestResourceDownload = async (
+  resourceId: string,
+  account: MemberAccount | null,
+): Promise<{ ok: boolean; message: string; url?: string }> => {
+  const r = data.resources.find((x) => x.id === resourceId);
+  if (!r) return delay({ ok: false, message: 'File not found.' });
+  if (r.access === 'members' && account?.status !== 'ACTIVE')
+    return delay({ ok: false, message: 'This file is for active members. Please log in to download.' });
+  if (r.isPlaceholder) return delay({ ok: false, message: 'This file will be available once the Secretariat uploads it.' });
+  return delay({ ok: true, message: 'Download started.', url: `/files/${r.id}` });
 };
 
-/* ── Membership ──────────────────────────────────────── */
+export const submitInquiry = async (inquiry: Inquiry): Promise<{ reference: string }> => {
+  void inquiry;
+  return delay({ reference: makeReference('INQ') }, 700);
+};
 
-export const fetchMembershipPlan = (): Promise<MembershipPlan> => delay(data.membershipPlan, 150);
-export const fetchPaymentMethods = (): Promise<PaymentMethod[]> => delay(data.paymentMethods, 0);
+/* ── Membership application ──────────────────────────── */
+
+export const fetchMembershipTiers = (): Promise<MembershipTier[]> => delay(data.membershipTiers, 150);
+export const getMembershipTiers = (): MembershipTier[] => data.membershipTiers;
+export const getRequiredDocuments = (): RequiredDocument[] => data.requiredDocuments;
 
 export const submitMembershipApplication = async (
   applicant: RegistrantDetails,
-  plan: MembershipPlan,
-  payment: CheckoutSession | null,
+  businessName: string,
+  tierId: TierId,
+  documents: { id: RequiredDocumentId; file: File }[],
 ): Promise<MembershipApplication> =>
+  // Real API: multipart upload of the documents; status starts at PENDING_REVIEW.
   delay(
     {
-      reference: makeReference('NM'),
+      reference: makeReference('NM-APP'),
       applicant,
-      plan,
-      payment,
+      businessName,
+      tierId,
+      documents: documents.map((d) => ({ id: d.id, fileName: d.file.name, size: d.file.size })),
+      status: 'PENDING_REVIEW' as const,
       submittedAt: new Date().toISOString(),
+      paymentToken: null,
     },
-    700,
+    900,
   );
 
-export const submitEventRegistration = async (
-  eventId: string,
-  registrant: RegistrantDetails,
-  payment: CheckoutSession | null,
-): Promise<EventRegistration> =>
-  delay(
+/* ── Payments ────────────────────────────────────────── */
+
+export const fetchPaymentMethods = (): Promise<PaymentMethod[]> => delay(data.paymentMethods, 0);
+export const getBankAccount = (): BankAccount => data.bankAccount;
+
+export interface PaymentRequest {
+  description: string;
+  items: LineItem[];
+  method: PaymentMethodId;
+  billing: BillingDetails;
+  payer: RegistrantDetails;
+  /** Proof of payment for manual bank deposit / check */
+  proof?: File | null;
+}
+
+export const processPayment = async (req: PaymentRequest): Promise<PaymentRecord> => {
+  const total = req.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  return delay(
     {
-      reference: makeReference('EV'),
-      eventId,
-      registrant,
-      payment,
-      submittedAt: new Date().toISOString(),
+      id: `pay-${code(6)}`,
+      receiptNo: makeReference('PR'),
+      date: today(),
+      description: req.description,
+      items: req.items,
+      total,
+      method: req.method,
+      status: req.method === 'manual' ? ('PENDING_VERIFICATION' as const) : ('PAID' as const),
+      billing: req.billing,
+      payer: req.payer,
+      orIssued: false,
     },
-    700,
+    1300,
   );
+};
 
-/* ── Payments (stubbed) ──────────────────────────────── */
+/* ── Event registration ──────────────────────────────── */
 
-export const createCheckout = async (amount: number, method: PaymentMethodId): Promise<CheckoutSession> =>
-  delay({ reference: makeReference('PAY'), amount, method, status: 'pending' as const }, 500);
+export const registerForEvent = async (params: {
+  event: ChamberEvent;
+  registrant: RegistrantDetails;
+  attendees: Attendee[];
+  rate: 'Member' | 'Guest';
+  payment: PaymentRecord | null;
+  accountId: string | null;
+}): Promise<EventRegistration> => {
+  const { event, registrant, attendees, rate, payment, accountId } = params;
+  const pending = payment?.status === 'PENDING_VERIFICATION';
+  const tickets: Ticket[] = attendees.map((a, i) => ({
+    id: `t-${code(6)}`,
+    code: `EV-${event.id.split('-')[1]?.toUpperCase().slice(0, 4) ?? 'PCCI'}-${code(4)}`,
+    eventId: event.id,
+    attendeeName: a.name || `${registrant.firstName} ${registrant.lastName}`,
+    attendeeEmail: a.email || (i === 0 ? registrant.email : ''),
+    rate,
+    status: pending ? 'PENDING_PAYMENT' : 'VALID',
+  }));
+  const reg: EventRegistration = {
+    reference: makeReference('EV'),
+    eventId: event.id,
+    registrant,
+    tickets,
+    payment,
+    submittedAt: new Date().toISOString(),
+  };
+  const acc = accountId ? db.accounts.find((a) => a.id === accountId) : null;
+  if (acc) {
+    acc.registrations.unshift({ eventId: event.id, tickets, attended: false });
+    if (payment) acc.payments.unshift(payment);
+    saveDb();
+  }
+  return delay(reg, 600);
+};
 
-export const confirmCheckout = async (session: CheckoutSession): Promise<CheckoutSession> =>
-  delay({ ...session, status: 'paid' as const }, 1100);
+/* ── Auth (mock) ─────────────────────────────────────── */
+
+export const getDemoLogins = (): DemoLogin[] => data.demoLogins;
+export const getAccountById = (id: string): MemberAccount | null => structuredClone(db.accounts.find((a) => a.id === id) ?? null);
+
+export const login = async (email: string, password: string): Promise<MemberAccount> => {
+  const acc = db.accounts.find((a) => a.person.email.toLowerCase() === email.trim().toLowerCase());
+  if (!acc || password.length < 4) {
+    await delay(null, 600);
+    throw new Error('Incorrect email or password.');
+  }
+  return delay(acc, 600);
+};
+
+/* ── Member portal ───────────────────────────────────── */
+
+export const fetchAccount = async (id: string): Promise<MemberAccount | null> => delay(db.accounts.find((a) => a.id === id) ?? null, 250);
+
+export const updateMemberProfile = async (slug: string, patch: Partial<Member>): Promise<Member> => {
+  const mem = db.members.find((m) => m.slug === slug);
+  if (!mem) throw new Error('Profile not found');
+  Object.assign(mem, patch);
+  saveDb();
+  return delay(mem, 700);
+};
+
+/** Pays new-member or renewal dues; activates / extends the membership. */
+export const recordDuesPayment = async (accountId: string, payment: PaymentRecord): Promise<MemberAccount> => {
+  const acc = db.accounts.find((a) => a.id === accountId);
+  if (!acc) throw new Error('Account not found');
+  acc.payments.unshift(payment);
+  if (payment.status === 'PAID') {
+    const base = acc.expiresOn && acc.status === 'ACTIVE' ? new Date(acc.expiresOn) : new Date();
+    base.setFullYear(base.getFullYear() + 1);
+    acc.expiresOn = base.toISOString().slice(0, 10);
+    if (acc.status !== 'ACTIVE') {
+      acc.status = 'ACTIVE';
+      acc.memberSince = acc.memberSince ?? new Date().getFullYear();
+      acc.memberId = acc.memberId ?? `PCCI-NM-${new Date().getFullYear()}-${code(4)}`;
+    }
+    acc.paymentToken = null;
+  }
+  saveDb();
+  return delay(acc, 300);
+};
+
+export const fetchPaymentLink = async (token: string): Promise<{ account: MemberAccount; tier: MembershipTier } | null> => {
+  const account = db.accounts.find((a) => a.paymentToken === token && a.status === 'APPROVED_FOR_PAYMENT');
+  if (!account) return delay(null, 400);
+  const tier = data.membershipTiers.find((t) => t.id === account.tierId)!;
+  return delay({ account, tier }, 400);
+};

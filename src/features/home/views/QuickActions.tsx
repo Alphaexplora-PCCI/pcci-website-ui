@@ -7,8 +7,8 @@ const ICONS = { join: UserPlus, events: CalendarCheck, directory: Search };
 
 /** "What would you like to do?" — three direct routes from the home page. */
 export const QuickActions = ({ actions }: { actions: QuickAction[] }) => (
-  <section aria-label="Quick links" className="bg-white">
-    <div className="container-page grid gap-4 pt-8 sm:pt-4 md:grid-cols-3">
+  <section aria-label="Quick links" className="bg-white pb-20 sm:pb-24">
+    <div className="container-page grid gap-4 pt-10 md:grid-cols-3">
       {actions.map((a, i) => {
         const Icon = ICONS[a.id];
         return (

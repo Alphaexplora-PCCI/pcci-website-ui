@@ -1,13 +1,10 @@
-import { getNavItems, getSiteConfig } from '../models/apiService';
+import { getNavGroups, getSiteConfig } from '../models/apiService';
 
-/**
- * Shell-level ViewModel used by the Navbar and Footer (shared across
- * every feature, so it lives in shared/ rather than in a feature folder).
- */
+/** Shell-level ViewModel for the Navbar and Footer (shared by every feature). */
 export const useSiteViewModel = () => {
-  const navItems = getNavItems();
+  const navGroups = getNavGroups();
   const siteConfig = getSiteConfig();
   const year = new Date().getFullYear();
-  const yearsActive = year - siteConfig.founded;
-  return { navItems, siteConfig, year, yearsActive };
+  const flatLinks = navGroups.flatMap((g) => (g.path ? [{ label: g.label, path: g.path, hint: '' }] : (g.items ?? [])));
+  return { navGroups, flatLinks, siteConfig, year };
 };

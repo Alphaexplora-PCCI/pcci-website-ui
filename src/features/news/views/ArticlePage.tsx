@@ -1,0 +1,70 @@
+import { memo } from 'react';
+import { useParams } from 'react-router';
+import { Calendar, Check, Link2, UserRound } from 'lucide-react';
+import { useArticleViewModel } from '../viewModels/useNewsViewModel';
+import { PageHeader } from '../../../shared/components/PageHeader';
+import { ArticleCard } from '../../../shared/components/ArticleCard';
+import { Notice } from '../../../shared/components/Notice';
+import { EmptyState } from '../../../shared/components/EmptyState';
+import { CTAButton } from '../../../shared/components/CTAButton';
+import { Loader } from '../../../shared/components/Loader';
+import { formatDate } from '../../../shared/utils/format';
+
+/** Single article page. */
+export const ArticlePage = memo(() => {
+  const { slug = '' } = useParams();
+  const vm = useArticleViewModel(slug);
+
+  if (vm.isLoading) return <Loader />;
+  if (vm.notFound || !vm.article)
+    return (
+      <div className="bg-surface px-5 pb-24 pt-36">
+        <EmptyState title="Article not found" body="It may have been moved or unpublished." action={<CTAButton to="/news">Back to news</CTAButton>} />
+      </div>
+    );
+
+  const a = vm.article;
+  return (
+    <div className="w-full bg-white">
+      <PageHeader crumb={a.category} parents={[{ label: 'News', path: '/news' }]} eyebrow={a.category} title={a.title} intro={a.excerpt}>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/70">
+          <span className="flex items-center gap-2"><Calendar className="h-4 w-4" />{formatDate(a.date, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+          <span className="flex items-center gap-2"><UserRound className="h-4 w-4" />{a.author}</span>
+        </div>
+      </PageHeader>
+      <article className="mx-auto w-full max-w-3xl px-5 pb-16 pt-4 sm:px-8">
+        {a.isPlaceholder && <Notice tone="sample" className="mb-8">Sample article — content will be published by the Secretariat.</Notice>}
+        {a.coverUrl && (
+          <figure className="mb-10 overflow-hidden rounded-2xl border border-line bg-surface">
+            <img src={a.coverUrl} alt="" className="max-h-[520px] w-full object-contain" />
+          </figure>
+        )}
+        <div className="space-y-5 text-[17px] leading-[1.75] text-ink">
+          {a.body.map((p) => (
+            <p key={p.slice(0, 30)}>{p}</p>
+          ))}
+        </div>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+          <p className="text-sm text-slate">Share this article</p>
+          <button type="button" onClick={() => void vm.copyLink()} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold text-navy-900 hover:bg-surface">
+            {vm.copied ? <Check className="h-4 w-4 text-green-700" /> : <Link2 className="h-4 w-4" />}
+            {vm.copied ? 'Link copied' : 'Copy link'}
+          </button>
+        </div>
+      </article>
+      {vm.related.length > 0 && (
+        <section className="bg-surface py-16" aria-labelledby="related-title">
+          <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8">
+            <h2 id="related-title" className="text-2xl font-bold text-navy-900">More from the chamber</h2>
+            <div className="mt-6 grid gap-5 md:grid-cols-3">
+              {vm.related.map((r) => (
+                <ArticleCard key={r.slug} article={r} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+});
+ArticlePage.displayName = 'ArticlePage';

@@ -41,11 +41,9 @@ export const HeroSection = ({ siteConfig }: { siteConfig: SiteConfig }) => {
             transition={{ duration: 0.7, ease, delay: 0.08 }}
             className="mt-5 text-[38px] leading-[1.06] font-extrabold sm:text-[56px] lg:text-[58px]"
           >
-            <span className="block">
-              Stronger businesses<span className="-ml-[0.07em]">.</span>
-            </span>
+            <span className="block">Empowering</span>
             <span className="block text-gold-400">
-              A more progressive Marikina<span className="-ml-[0.07em]">.</span>
+              Marikina businesses<span className="-ml-[0.07em]">.</span>
             </span>
           </motion.h1>
           <motion.p
@@ -54,8 +52,8 @@ export const HeroSection = ({ siteConfig }: { siteConfig: SiteConfig }) => {
             transition={{ duration: 0.7, ease, delay: 0.16 }}
             className="mt-6 max-w-xl text-base leading-relaxed text-white/75 sm:text-lg"
           >
-            PCCI New Marikina connects the city’s entrepreneurs, executives and professionals — through programmes,
-            advocacy and a network that helps every member business grow.
+            The Philippine Chamber of Commerce &amp; Industry – New Marikina brings together MSMEs, corporations, entrepreneurs
+            and partner institutions to grow business in the city — through advocacy, programmes and a trusted network.
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 18 }}
@@ -67,7 +65,7 @@ export const HeroSection = ({ siteConfig }: { siteConfig: SiteConfig }) => {
               Become a member
             </CTAButton>
             <CTAButton to="/events" tone="outline-light" size="lg">
-              View upcoming events
+              Upcoming events
             </CTAButton>
           </motion.div>
           <motion.div

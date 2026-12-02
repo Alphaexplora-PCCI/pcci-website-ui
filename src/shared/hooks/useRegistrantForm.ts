@@ -3,12 +3,11 @@ import type { RegistrantDetails, RegistrantErrors, RegistrantField } from '../mo
 import { emptyRegistrant, validateField, validateRegistrant } from '../utils/validation';
 
 /**
- * Reusable form-state logic for the 4-field registrant form
+ * Reusable form state for the core contact fields
  * (First name, Last name, Contact number, Email).
- * Composed by the Join and Events ViewModels.
  */
-export const useRegistrantForm = () => {
-  const [values, setValues] = useState<RegistrantDetails>(emptyRegistrant);
+export const useRegistrantForm = (initial?: RegistrantDetails | null) => {
+  const [values, setValues] = useState<RegistrantDetails>(() => initial ?? emptyRegistrant());
   const [errors, setErrors] = useState<RegistrantErrors>({});
   const [touched, setTouched] = useState<Partial<Record<RegistrantField, boolean>>>({});
 
@@ -35,15 +34,13 @@ export const useRegistrantForm = () => {
     return Object.keys(next).length === 0;
   }, [values]);
 
-  const reset = useCallback(() => {
-    setValues(emptyRegistrant());
+  const reset = useCallback((next?: RegistrantDetails | null) => {
+    setValues(next ?? emptyRegistrant());
     setErrors({});
     setTouched({});
   }, []);
 
-  const filledCount = (Object.values(values) as string[]).filter((v) => v.trim().length > 0).length;
-
-  return { values, errors, touched, setField, blurField, validateAll, reset, filledCount };
+  return { values, errors, touched, setField, blurField, validateAll, reset };
 };
 
 export type RegistrantFormApi = ReturnType<typeof useRegistrantForm>;

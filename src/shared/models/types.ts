@@ -1,17 +1,27 @@
 /**
  * MODEL — shared TypeScript types.
- * No React in this layer. Everything here should map 1:1 to what the
- * future Node.js API returns, so swapping mock data for real data is a
- * change in apiService.ts only.
+ * No React in this layer. Shapes mirror what the Node.js API will return,
+ * so swapping mock data for real data only touches apiService.ts.
  */
 
-/* ── Site ─────────────────────────────────────────────── */
+/* ── Site & navigation ───────────────────────────────── */
 
-export interface NavItem {
+export interface NavLinkItem {
   label: string;
   path: string;
-  /** Short line shown in the mobile menu */
   hint: string;
+}
+
+export interface NavGroup {
+  label: string;
+  /** Direct link (no dropdown) when set */
+  path?: string;
+  items?: NavLinkItem[];
+}
+
+export interface SocialLink {
+  label: 'Facebook' | 'LinkedIn' | 'Instagram' | 'YouTube';
+  url: string | null;
 }
 
 export interface SiteConfig {
@@ -20,23 +30,38 @@ export interface SiteConfig {
   founded: number;
   tagline: string;
   filipinoLine: string;
-  /** Contact details — null until the chamber confirms them */
   email: string | null;
   phone: string | null;
   address: string | null;
-  facebookUrl: string | null;
-  focusWords: string[];
+  officeHours: string | null;
+  mapQuery: string;
+  socials: SocialLink[];
 }
 
-/* ── Home / About content ─────────────────────────────── */
+export interface Stat {
+  id: string;
+  value: number;
+  suffix?: string;
+  label: string;
+  isPlaceholder: boolean;
+}
+
+/* ── About ───────────────────────────────────────────── */
 
 export interface Pillar {
   id: string;
   index: string;
   title: string;
-  tagalog: string;
   body: string;
   points: string[];
+}
+
+export interface OrgStatement {
+  mission: string;
+  vision: string;
+  history: string[];
+  nationalAffiliation: string;
+  isDraft: boolean;
 }
 
 export interface SealPart {
@@ -44,7 +69,6 @@ export interface SealPart {
   label: string;
   title: string;
   body: string;
-  /** Focus point on the seal image, in % (0–100) */
   focus: { x: number; y: number; zoom: number };
 }
 
@@ -58,7 +82,19 @@ export interface Milestone {
 export interface Officer {
   id: string;
   name: string;
-  role: string;
+  position: string;
+  company: string;
+  photoUrl: string | null;
+  group: 'Officers' | 'Board of Directors';
+  isPlaceholder: boolean;
+}
+
+export interface Committee {
+  id: string;
+  name: string;
+  description: string;
+  focus: string[];
+  chair: string;
   isPlaceholder: boolean;
 }
 
@@ -68,65 +104,179 @@ export interface Supporter {
   kind: string;
 }
 
-/* ── Directories ──────────────────────────────────────── */
+/* ── Membership ──────────────────────────────────────── */
 
-export type MemberCategory =
+export type MembershipStatus = 'PENDING_REVIEW' | 'APPROVED_FOR_PAYMENT' | 'ACTIVE' | 'EXPIRED' | 'REJECTED';
+
+export type TierId = 'micro' | 'small' | 'medium' | 'large' | 'associate';
+
+export interface MembershipTier {
+  id: TierId;
+  name: string;
+  description: string;
+  annualFee: number;
+  isPlaceholderAmount: boolean;
+}
+
+export type RequiredDocumentId = 'registration' | 'permit' | 'bir2303';
+
+export interface RequiredDocument {
+  id: RequiredDocumentId;
+  label: string;
+  hint: string;
+}
+
+/* ── Directories ─────────────────────────────────────── */
+
+export type Industry =
   | 'Manufacturing'
-  | 'Food & Hospitality'
-  | 'Professional Services'
-  | 'Retail & Fashion'
+  | 'Footwear & Leathergoods'
+  | 'Food & Beverage'
+  | 'Retail'
+  | 'Services'
+  | 'Technology'
   | 'Education'
-  | 'Finance'
-  | 'Technology';
+  | 'Finance';
+
+export type BusinessType = 'B2B' | 'B2C' | 'B2B & B2C';
 
 export interface Member {
   id: string;
+  slug: string;
   businessName: string;
-  category: MemberCategory;
+  industry: Industry;
+  businessType: BusinessType;
   barangay: string;
+  address: string;
   memberSince: number;
-  blurb: string;
+  tagline: string;
+  description: string;
+  products: string[];
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  facebook: string | null;
+  logoUrl: string | null;
+  /** Member-to-member perk / discount, if offered */
+  perk: string | null;
+  featured: boolean;
   isPlaceholder: boolean;
 }
 
-export type AffiliateType = 'Government' | 'Industry Association' | 'Academe' | 'Civic' | 'Financial';
+export type AffiliateType = 'Local Government' | 'Government Agency' | 'Financial Institution' | 'Academe' | 'Industry Association' | 'Civic';
 
 export interface Affiliate {
   id: string;
   name: string;
+  shortName: string;
   type: AffiliateType;
-  blurb: string;
+  partnershipRole: string;
+  memberBenefits: string[];
+  website: string | null;
   isPlaceholder: boolean;
 }
 
-/* ── Events ───────────────────────────────────────────── */
+/* ── Events ──────────────────────────────────────────── */
 
 export type EventStatus = 'upcoming' | 'past';
 
+export interface Speaker {
+  name: string;
+  role: string;
+}
+
+export interface AgendaItem {
+  time: string;
+  item: string;
+}
+
 export interface ChamberEvent {
   id: string;
+  slug: string;
   title: string;
   subtitle?: string;
   status: EventStatus;
-  /** ISO date when known, null when "to be announced" */
+  /** ISO date when known */
   date: string | null;
   dateLabel: string;
   timeLabel?: string;
   venue: string;
   address?: string;
-  /** Registration fee in PHP. 0 = free. */
-  fee: number;
+  description: string;
+  speakers: Speaker[];
+  agenda: AgendaItem[];
+  /** PHP; 0 = free */
+  memberRate: number;
+  guestRate: number;
+  capacity: number | null;
+  slotsRemaining: number | null;
+  allowGroup: boolean;
   posterUrl?: string;
-  speaker?: { name: string; role: string };
   partners?: string[];
   tags: string[];
   highlight?: string;
   isPlaceholder: boolean;
 }
 
-/* ── Registration + payments ──────────────────────────── */
+/* ── Content ─────────────────────────────────────────── */
 
-/** Exactly what the chamber asked for — nothing more. */
+export type ArticleCategory = 'LGU & Ordinances' | 'Tax & BIR' | 'Press Release' | 'Event Recap';
+
+export interface Article {
+  slug: string;
+  title: string;
+  category: ArticleCategory;
+  /** ISO date; null when not yet confirmed */
+  date: string | null;
+  author: string;
+  excerpt: string;
+  body: string[];
+  coverUrl: string | null;
+  isPlaceholder: boolean;
+}
+
+export type ResourceCategory = 'Membership' | 'Sponsorship' | 'Business Guides' | 'Seminar Materials';
+
+export interface Resource {
+  id: string;
+  title: string;
+  description: string;
+  category: ResourceCategory;
+  fileType: 'PDF' | 'DOCX' | 'PPTX';
+  size: string;
+  access: 'public' | 'members';
+  updated: string;
+  isPlaceholder: boolean;
+}
+
+export type AlbumCategory = 'Networking Nights' | 'Induction Ceremonies' | 'Outreach' | 'Seminars';
+
+export interface Photo {
+  src: string | null;
+  caption: string;
+}
+
+export interface Album {
+  id: string;
+  title: string;
+  category: AlbumCategory;
+  date: string | null;
+  coverUrl: string | null;
+  photos: Photo[];
+  isPlaceholder: boolean;
+}
+
+export interface Inquiry {
+  name: string;
+  email: string;
+  phone: string;
+  subject: string;
+  message: string;
+}
+
+/* ── Registration, payments, tickets ─────────────────── */
+
+/** The core contact details collected everywhere. */
 export interface RegistrantDetails {
   firstName: string;
   lastName: string;
@@ -137,41 +287,111 @@ export interface RegistrantDetails {
 export type RegistrantField = keyof RegistrantDetails;
 export type RegistrantErrors = Partial<Record<RegistrantField, string>>;
 
-export type PaymentMethodId = 'gcash' | 'maya' | 'card' | 'bank';
+/** Captured at checkout so the treasurer can issue a BIR-compliant OR / invoice. */
+export interface BillingDetails {
+  businessName: string;
+  businessAddress: string;
+  tin: string;
+}
+
+export type BillingField = keyof BillingDetails;
+
+export type PaymentMethodId = 'gcash' | 'maya' | 'qrph' | 'card' | 'bank' | 'manual';
 
 export interface PaymentMethod {
   id: PaymentMethodId;
   label: string;
   note: string;
+  group: 'online' | 'manual';
 }
 
-export interface CheckoutSession {
-  reference: string;
-  amount: number;
-  method: PaymentMethodId;
-  status: 'pending' | 'paid' | 'failed';
+export interface BankAccount {
+  bank: string;
+  accountName: string;
+  accountNumber: string;
+  isPlaceholder: boolean;
 }
 
-export interface MembershipPlan {
+export type PaymentStatus = 'PAID' | 'PENDING_VERIFICATION' | 'FAILED';
+
+export interface LineItem {
+  label: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface PaymentRecord {
   id: string;
-  name: string;
-  annualDues: number;
-  /** True while the amount is a placeholder awaiting board approval */
-  isPlaceholderAmount: boolean;
+  receiptNo: string;
+  date: string;
+  description: string;
+  items: LineItem[];
+  total: number;
+  method: PaymentMethodId;
+  status: PaymentStatus;
+  billing: BillingDetails;
+  payer: RegistrantDetails;
+  orIssued: boolean;
 }
 
-export interface MembershipApplication {
-  reference: string;
-  applicant: RegistrantDetails;
-  plan: MembershipPlan;
-  payment: CheckoutSession | null;
-  submittedAt: string;
+export type TicketStatus = 'VALID' | 'PENDING_PAYMENT' | 'USED';
+
+export interface Ticket {
+  id: string;
+  code: string;
+  eventId: string;
+  attendeeName: string;
+  attendeeEmail: string;
+  rate: 'Member' | 'Guest';
+  status: TicketStatus;
+}
+
+export interface Attendee {
+  name: string;
+  email: string;
 }
 
 export interface EventRegistration {
   reference: string;
   eventId: string;
   registrant: RegistrantDetails;
-  payment: CheckoutSession | null;
+  tickets: Ticket[];
+  payment: PaymentRecord | null;
   submittedAt: string;
+}
+
+export interface MembershipApplication {
+  reference: string;
+  applicant: RegistrantDetails;
+  businessName: string;
+  tierId: TierId;
+  documents: { id: RequiredDocumentId; fileName: string; size: number }[];
+  status: MembershipStatus;
+  submittedAt: string;
+  paymentToken: string | null;
+}
+
+/* ── Member accounts (portal) ────────────────────────── */
+
+export interface MemberAccount {
+  id: string;
+  person: RegistrantDetails;
+  memberId: string | null;
+  businessName: string;
+  memberSlug: string | null;
+  tierId: TierId;
+  status: MembershipStatus;
+  memberSince: number | null;
+  expiresOn: string | null;
+  applicationRef: string;
+  paymentToken: string | null;
+  registrations: { eventId: string; tickets: Ticket[]; attended: boolean }[];
+  payments: PaymentRecord[];
+}
+
+export interface DemoLogin {
+  accountId: string;
+  label: string;
+  email: string;
+  status: MembershipStatus;
 }

@@ -1,55 +1,67 @@
-import { memo, useEffect } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { memo } from 'react';
+import { CalendarX } from 'lucide-react';
 import { useEventsViewModel } from '../viewModels/useEventsViewModel';
 import { PageHeader } from '../../../shared/components/PageHeader';
-import { UpcomingEvents } from './UpcomingEvents';
-import { PastEvents } from './PastEvents';
-import { RegistrationDrawer } from './RegistrationDrawer';
+import { EventCard } from '../../../shared/components/EventCard';
+import { EmptyState } from '../../../shared/components/EmptyState';
+import { Notice } from '../../../shared/components/Notice';
+import { Reveal } from '../../../shared/components/Reveal';
+import { useSession } from '../../../shared/hooks/useSession';
+import { Link } from 'react-router';
 
-/** Events page container. Handles ?register=<id> deep links + #hash scroll. */
+/** Events listing page. */
 export const Events = memo(() => {
   const vm = useEventsViewModel();
-  const [params, setParams] = useSearchParams();
-  const { hash } = useLocation();
-  const registerId = params.get('register');
-  const { openRegistration, events } = vm;
-
-  useEffect(() => {
-    if (registerId && events.some((e) => e.id === registerId)) {
-      openRegistration(registerId);
-      setParams({}, { replace: true });
-    }
-  }, [registerId, events, openRegistration, setParams]);
-
-  useEffect(() => {
-    if (!hash || !events.length) return;
-    const t = window.setTimeout(() => document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' }), 500);
-    return () => window.clearTimeout(t);
-  }, [hash, events.length]);
-
+  const { isActiveMember, account } = useSession();
   return (
     <div className="relative w-full bg-surface">
       <PageHeader
         crumb="Events"
         eyebrow="Events & registration"
         title="Chamber events"
-        intro="Seminars, general membership meetings and networking events. Register online in a few steps."
+        intro="Seminars, general membership meetings, inductions and networking nights. Register and pay online — your QR e-ticket arrives instantly."
         nextBg="var(--color-surface)"
       >
-        <div className="flex flex-wrap gap-3">
-          <a href="#upcoming" className="inline-flex h-10 items-center rounded-lg bg-white/10 px-4 text-sm font-semibold text-white ring-1 ring-white/20 hover:bg-white/15">
-            Upcoming ({vm.upcoming.length})
-          </a>
-          <a href="#past" className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold text-white/80 ring-1 ring-white/20 hover:bg-white/10">
-            Past events ({vm.past.length})
-          </a>
+        <div className="inline-flex rounded-lg bg-white/10 p-1 ring-1 ring-white/20" role="tablist" aria-label="Events">
+          {(['upcoming', 'past'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={vm.tab === t}
+              onClick={() => vm.setTab(t)}
+              className={`h-9 rounded-md px-4 text-sm font-semibold capitalize ${vm.tab === t ? 'bg-white text-navy-900' : 'text-white/80 hover:text-white'}`}
+            >
+              {t} ({t === 'upcoming' ? vm.upcoming.length : vm.past.length})
+            </button>
+          ))}
         </div>
       </PageHeader>
-      <div className="container-page pb-24 pt-4">
-        <UpcomingEvents events={vm.upcoming} onRegister={vm.openRegistration} />
-        <PastEvents events={vm.past} />
+      <div className="mx-auto w-full max-w-[1200px] px-5 pb-24 pt-4 sm:px-8">
+        {vm.tab === 'upcoming' && !isActiveMember && (
+          <Notice className="mb-6">
+            {account ? 'Member rates apply once your membership is active.' : (
+              <>Members pay member rates (or get in free). <Link to="/login?next=/events" className="font-semibold text-royal-600 underline">Log in</Link> before registering.</>
+            )}
+          </Notice>
+        )}
+        {vm.tab === 'upcoming' && vm.upcoming.some((e) => e.isPlaceholder) && (
+          <Notice tone="sample" className="mb-6">Upcoming events shown are samples — the schedule will be published by the Secretariat.</Notice>
+        )}
+        {vm.isLoading ? (
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl bg-white" />)}</div>
+        ) : vm.shown.length === 0 ? (
+          <EmptyState icon={<CalendarX className="h-6 w-6" />} title="No events to show" body="New events are announced regularly — check back soon." />
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {vm.shown.map((ev, i) => (
+              <Reveal key={ev.id} delay={(i % 3) * 0.05}>
+                <EventCard ev={ev} />
+              </Reveal>
+            ))}
+          </div>
+        )}
       </div>
-      <RegistrationDrawer vm={vm} />
     </div>
   );
 });
