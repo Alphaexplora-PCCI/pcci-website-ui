@@ -1,9 +1,10 @@
 import { memo } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, BadgePercent, Calendar, Check, Globe, Link2, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowLeft, BadgePercent, Calendar, Globe, Link2, Mail, MapPin, Phone } from 'lucide-react';
 import { useMemberProfileViewModel } from '../viewModels/useMembersViewModel';
 import { MemberLogo } from '../../../shared/components/MemberLogo';
-import { MemberCard } from '../../../shared/components/MemberCard';
+import { LedgerList } from '../../../shared/components/Ledger';
+import { MemberRow } from '../../../shared/components/MemberRow';
 import { Notice } from '../../../shared/components/Notice';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { CTAButton } from '../../../shared/components/CTAButton';
@@ -37,7 +38,6 @@ export const MemberProfile = memo(() => {
       {/* Banner */}
       <div className="relative h-56 overflow-hidden bg-navy-900 sm:h-64">
         <Gear size={520} className="pointer-events-none absolute -right-32 -top-40 text-white/[0.05]" turns={60} />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_120%,rgba(242,194,48,0.25),transparent_55%)]" />
       </div>
       <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8">
         <div className="relative -mt-16 rounded-2xl border border-line bg-white p-6 sm:p-8">
@@ -66,20 +66,20 @@ export const MemberProfile = memo(() => {
               <div className="flex gap-4 rounded-2xl border border-gold-100 bg-gold-50 p-6">
                 <BadgePercent className="h-7 w-7 shrink-0 text-gold-500" />
                 <div>
-                  <p className="text-sm font-semibold tracking-wide text-gold-500 uppercase">Member-to-member perk</p>
+                  <p className="font-display font-bold text-night">Member-to-member perk</p>
                   <p className="mt-1 text-lg font-bold text-navy-900">{m.perk}</p>
                   <p className="mt-1 text-sm text-slate">Show your PCCI New Marikina digital member ID to avail.</p>
                 </div>
               </div>
             )}
             <section className="rounded-2xl border border-line bg-white p-6 sm:p-8">
-              <h2 className="text-xl font-bold text-navy-900">About the business</h2>
+              <h2 className="font-display text-2xl font-extrabold text-night">About the business</h2>
               <p className="mt-3 leading-relaxed text-slate">{m.description}</p>
-              <h3 className="mt-8 text-sm font-semibold tracking-wide text-slate uppercase">Products & services</h3>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              <h3 className="mt-8 font-display text-lg font-bold text-night">Products & services</h3>
+              <ul className="mt-3 border-b border-line">
                 {m.products.map((p) => (
-                  <li key={p} className="flex items-center gap-2.5 rounded-lg bg-surface px-4 py-3 text-[15px] font-medium text-ink">
-                    <Check className="h-4 w-4 text-green-700" /> {p}
+                  <li key={p} className="border-t border-line py-3 text-[15px] font-medium text-ink">
+                    {p}
                   </li>
                 ))}
               </ul>
@@ -114,10 +114,10 @@ export const MemberProfile = memo(() => {
 
         {vm.related.length > 0 && (
           <section className="mt-14" aria-labelledby="related-members">
-            <h2 id="related-members" className="text-2xl font-bold text-navy-900">More in {m.industry}</h2>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {vm.related.map((r) => <MemberCard key={r.id} member={r} />)}
-            </div>
+            <h2 id="related-members" className="font-display text-3xl font-extrabold text-night">More in {m.industry}</h2>
+            <LedgerList className="mt-5">
+              {vm.related.map((r, i) => <MemberRow key={r.id} member={r} index={i + 1} />)}
+            </LedgerList>
           </section>
         )}
       </div>

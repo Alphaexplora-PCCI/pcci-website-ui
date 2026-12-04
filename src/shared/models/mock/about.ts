@@ -21,6 +21,7 @@ export const orgStatement: OrgStatement = {
   ],
   nationalAffiliation:
     'PCCI New Marikina is a member chamber of the Philippine Chamber of Commerce and Industry (PCCI), the country’s largest business organisation, giving members access to national advocacy, trade missions and programmes.',
+  photo: { src: '/images/community-members.webp', caption: 'Chamber members and officers' },
   isDraft: true,
 };
 

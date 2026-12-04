@@ -1,30 +1,54 @@
 @import "tailwindcss";
 
 /* ──────────────────────────────────────────────────────────────
-   PCCI New Marikina — design tokens (v2 "Built for Business")
-   See BRAND.md for usage rules.
+   PCCI New Marikina — design tokens (v4 "The Current")
+   See BRAND.md for usage rules. Legacy token names (navy, royal,
+   green, surface…) are kept and re-pointed at the new palette so
+   every existing screen picks it up.
    ────────────────────────────────────────────────────────────── */
 @theme {
-  --color-navy-950: #070d2b;
-  --color-navy-900: #0b1640;
-  --color-navy-800: #13225e;
-  --color-navy-700: #1c2f78;
-  --color-royal-600: #1e3fb8;
-  --color-royal-100: #dde5fa;
-  --color-royal-50: #eef2fc;
-  --color-gold-500: #e2ad12;
-  --color-gold-400: #f2c230;
-  --color-gold-100: #fbecb6;
-  --color-gold-50: #fdf7e1;
-  --color-green-700: #15803d;
-  --color-green-50: #ecf8f0;
-  --color-maroon-700: #9b1c31;
-  --color-ink: #121829;
-  --color-slate: #566078;
-  --color-line: #e3e6ee;
-  --color-surface: #f5f6f9;
+  /* Night River */
+  --color-night: #0a0f2e;
+  --color-navy-950: #070a22;
+  --color-navy-900: #0a0f2e;
+  --color-navy-800: #151b47;
+  --color-navy-700: #212a66;
+
+  /* Seal Cobalt */
+  --color-cobalt: #2645f5;
+  --color-cobalt-deep: #1a30c4;
+  --color-royal-700: #1a30c4;
+  --color-royal-600: #2645f5;
+  --color-royal-100: #d3dbff;
+  --color-royal-50: #e4e9ff;
+  --color-mist: #e4e9ff;
+
+  /* Sun Gold */
+  --color-gold-500: #f2b200;
+  --color-gold-400: #ffc42e;
+  --color-gold-100: #ffedb8;
+  --color-gold-50: #fff6dc;
+
+  /* Riverbank Jade */
+  --color-jade: #12b886;
+  --color-green-700: #0b7a58;
+  --color-green-50: #e2f6ee;
+
+  /* Brick Coral — spark only */
+  --color-coral: #ff5b3a;
+
+  /* Seal Maroon — errors */
+  --color-maroon-700: #b42332;
+
+  /* Neutrals */
+  --color-paper: #f7f3ea;
+  --color-surface: #efe9dc;
+  --color-ink: #121530;
+  --color-slate: #585e78;
+  --color-line: #e2dccd;
 
   --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -47,7 +71,7 @@
   }
 
   body {
-    @apply bg-white font-sans text-ink antialiased;
+    @apply bg-paper font-sans text-ink antialiased;
     overflow-x: clip;
   }
 
@@ -55,8 +79,14 @@
   h2,
   h3,
   h4 {
-    @apply text-balance;
-    letter-spacing: -0.022em;
+    @apply text-balance font-display;
+    letter-spacing: -0.025em;
+    font-variation-settings: "opsz" 48;
+  }
+  h1,
+  h2 {
+    letter-spacing: -0.035em;
+    font-variation-settings: "opsz" 96;
   }
 
   ::selection {
@@ -76,8 +106,18 @@
     @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8;
   }
 
-  .eyebrow {
-    @apply text-xs font-bold tracking-[0.14em] uppercase;
+
+  /* Ledger rule: thin line used as structure instead of boxes */
+  .ledger-rule {
+    @apply border-t border-line;
+  }
+
+  /* Big outlined numerals ("2013", section numbers) */
+  .numeral-outline {
+    @apply font-display font-extrabold;
+    color: transparent;
+    -webkit-text-stroke: 1.5px currentColor;
+    font-variation-settings: "opsz" 96;
   }
 
   .field-input {

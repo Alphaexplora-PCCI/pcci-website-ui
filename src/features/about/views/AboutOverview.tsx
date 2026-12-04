@@ -12,10 +12,10 @@ export const AboutOverview = ({ siteConfig }: { siteConfig: SiteConfig }) => {
     { k: 'Coverage', v: 'Marikina City, Metro Manila' },
   ];
   return (
-    <section className="bg-white py-20 sm:py-24" aria-labelledby="overview-title">
+    <section className="bg-paper py-20 sm:py-28" aria-labelledby="overview-title">
       <div className="container-page grid gap-12 lg:grid-cols-12">
         <Reveal className="lg:col-span-7">
-          <SectionHeading id="overview-title" eyebrow="Who we are" title="A chamber for every business in Marikina." />
+          <SectionHeading id="overview-title" title="A chamber for every business in Marikina." />
           <div className="mt-6 space-y-4 text-base leading-relaxed text-slate sm:text-lg">
             <p>
               PCCI New Marikina is the local chapter of the Philippine Chamber of Commerce and Industry, the country’s
@@ -29,25 +29,23 @@ export const AboutOverview = ({ siteConfig }: { siteConfig: SiteConfig }) => {
           </div>
         </Reveal>
         <Reveal className="lg:col-span-5" delay={0.08}>
-          <div className="rounded-2xl border border-line bg-surface p-7">
-            <div className="flex items-center gap-4 border-b border-line pb-6">
-              <span className="rounded-full bg-white p-1 shadow-sm">
-                <Seal size={72} />
-              </span>
-              <div>
-                <p className="text-lg font-bold text-navy-900">PCCI New Marikina</p>
-                <p className="text-sm text-slate">{siteConfig.filipinoLine}</p>
-              </div>
+          <div className="flex items-center gap-4">
+            <span className="rounded-full bg-white p-1 shadow-sm">
+              <Seal size={72} />
+            </span>
+            <div>
+              <p className="font-display text-xl font-extrabold text-night">PCCI New Marikina</p>
+              <p className="text-sm text-slate">{siteConfig.filipinoLine}</p>
             </div>
-            <dl className="mt-6 space-y-4">
-              {facts.map((f) => (
-                <div key={f.k}>
-                  <dt className="text-xs font-semibold tracking-wide text-slate uppercase">{f.k}</dt>
-                  <dd className="mt-0.5 font-semibold text-ink">{f.v}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
+          <dl className="mt-6 border-b border-night/15">
+            {facts.map((f) => (
+              <div key={f.k} className="grid grid-cols-[7.5rem_1fr] gap-4 border-t border-night/15 py-3.5">
+                <dt className="pt-0.5 text-sm font-semibold text-slate">{f.k}</dt>
+                <dd className="font-semibold text-ink">{f.v}</dd>
+              </div>
+            ))}
+          </dl>
         </Reveal>
       </div>
     </section>

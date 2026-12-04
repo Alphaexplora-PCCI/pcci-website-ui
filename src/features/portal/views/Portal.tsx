@@ -27,7 +27,7 @@ export const Portal = memo(() => {
           <div className="flex items-center gap-4">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-navy-900 font-bold text-gold-400">{initials(name)}</span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold tracking-wide text-slate uppercase">Member Portal</p>
+              
               <h1 className="truncate text-xl font-bold text-navy-900">{name}</h1>
               <p className="truncate text-sm text-slate">{a.businessName}{a.memberId ? ` · ${a.memberId}` : ''}</p>
             </div>

@@ -1,35 +1,50 @@
+import { useRef } from 'react';
 import { Link } from 'react-router';
-import type { Affiliate } from '../../../shared/models/types';
+import { useAutoScroll } from '../../../shared/hooks/useAutoScroll';
+import { useHomeViewModel } from '../viewModels/useHomeViewModel';
 import { initials } from '../../../shared/utils/format';
 
-/** Institutional affiliates "logo" strip — scrolls gently, pauses on hover. */
-export const AffiliatesStrip = ({ affiliates }: { affiliates: Affiliate[] }) => {
-  const row = (suffix: string) =>
-    affiliates.map((a) => (
-    <li key={a.id + suffix} aria-hidden={suffix ? true : undefined} className="mr-4 flex shrink-0 items-center gap-3 rounded-xl border border-line bg-white px-5 py-3">
-      <span className="grid h-10 w-10 place-items-center rounded-lg bg-royal-50 text-sm font-bold text-royal-600">{initials(a.shortName)}</span>
-      <span>
-        <span className="block whitespace-nowrap text-sm font-bold text-navy-900">{a.shortName}</span>
-        <span className="block whitespace-nowrap text-xs text-slate">{a.type}</span>
-      </span>
-    </li>
-    ));
+/** Institutional affiliates — a continuous marquee on a gold band. Drag or swipe to move it by hand. */
+export const AffiliatesStrip = () => {
+  const { affiliates } = useHomeViewModel();
+  const container = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const firstSet = useRef<HTMLUListElement>(null);
+  const copies = useAutoScroll({ container, track, set: firstSet });
 
   return (
-    <section className="border-y border-line bg-surface py-12" aria-labelledby="affiliates-strip-title">
+    <section className="bg-gold-400 py-10 text-night sm:py-12" aria-labelledby="affiliates-strip-title">
       <div className="mx-auto flex w-full max-w-[1200px] flex-col justify-between gap-2 px-5 sm:flex-row sm:items-center sm:px-8">
-        <h2 id="affiliates-strip-title" className="text-sm font-semibold tracking-wide text-slate uppercase">
+        <h2 id="affiliates-strip-title" className="font-display text-xl font-bold text-night sm:text-2xl">
           Working with institutional partners
         </h2>
-        <Link to="/affiliates" className="text-sm font-semibold text-royal-600 hover:text-navy-900">
+        <Link to="/affiliates" className="text-sm font-bold text-night underline-offset-4 hover:underline">
           View all affiliates →
         </Link>
       </div>
-      <div className="group mt-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-        <ul className="flex w-max animate-[marquee_45s_linear_infinite] group-hover:[animation-play-state:paused]">
-          {row('')}
-          {row('-dup')}
-        </ul>
+      <div
+        ref={container}
+        role="region"
+        aria-label="Institutional partners"
+        className="mt-6 cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
+      >
+        <div ref={track} className="flex w-max will-change-transform">
+          {Array.from({ length: copies }, (_, c) => (
+            <ul key={c} ref={c === 0 ? firstSet : undefined} aria-hidden={c > 0 ? true : undefined} className="flex shrink-0">
+              {affiliates.map((a) => (
+                <li key={a.id} className="mr-3 flex shrink-0 items-center gap-3 rounded-full bg-paper py-2 pr-6 pl-2">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-night font-display text-sm font-bold text-gold-400">
+                    {initials(a.shortName)}
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold whitespace-nowrap text-night">{a.shortName}</span>
+                    <span className="block text-xs whitespace-nowrap text-slate">{a.type}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
       </div>
     </section>
   );

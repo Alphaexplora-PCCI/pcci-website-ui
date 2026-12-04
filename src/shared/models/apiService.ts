@@ -59,6 +59,22 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+/* ── Read cache ──────────────────────────────────────────
+ * Several sections of one page may call the same ViewModel (per the
+ * MVVM standard each section reads its own data). Caching the request
+ * promise here means the data is fetched once and shared. Framework-
+ * agnostic: no React in this layer.
+ */
+const cache = new Map<string, Promise<unknown>>();
+const cached =
+  <T>(key: string, fn: () => Promise<T>) =>
+  (): Promise<T> => {
+    if (!cache.has(key)) cache.set(key, fn().catch((e) => { cache.delete(key); throw e; }));
+    return cache.get(key) as Promise<T>;
+  };
+/** Drop cached reads after data changes (e.g. a profile edit). */
+export const invalidateCache = (...keys: string[]) => keys.forEach((k) => cache.delete(k));
+
 const code = (len = 4) => Math.random().toString(36).toUpperCase().slice(2, 2 + len).padEnd(len, 'X');
 const makeReference = (prefix: string) => `${prefix}-${new Date().getFullYear()}-${code(5)}`;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -92,46 +108,47 @@ export const resetDemoData = () => {
   db.accounts = structuredClone(data.accounts);
   db.members = structuredClone(data.members);
   saveDb();
+  invalidateCache('members');
 };
 
 /* ── Site ────────────────────────────────────────────── */
 
 export const getNavGroups = (): NavGroup[] => data.navGroups;
 export const getSiteConfig = (): SiteConfig => data.siteConfig;
-export const fetchStats = (): Promise<Stat[]> => delay(data.stats, 150);
+export const fetchStats = cached('stats', (): Promise<Stat[]> => delay(data.stats, 150));
 
 /* ── About ───────────────────────────────────────────── */
 
-export const fetchPillars = (): Promise<Pillar[]> => delay(data.pillars, 150);
-export const fetchOrgStatement = (): Promise<OrgStatement> => delay(data.orgStatement, 150);
-export const fetchSealParts = (): Promise<SealPart[]> => delay(data.sealParts, 150);
-export const fetchMilestones = (): Promise<Milestone[]> => delay(data.milestones, 150);
-export const fetchOfficers = (): Promise<Officer[]> => delay(data.officers, 250);
-export const fetchCommittees = (): Promise<Committee[]> => delay(data.committees, 250);
-export const fetchSupporters = (): Promise<Supporter[]> => delay(data.supporters, 150);
+export const fetchPillars = cached('pillars', (): Promise<Pillar[]> => delay(data.pillars, 150));
+export const fetchOrgStatement = cached('org', (): Promise<OrgStatement> => delay(data.orgStatement, 150));
+export const fetchSealParts = cached('seal', (): Promise<SealPart[]> => delay(data.sealParts, 150));
+export const fetchMilestones = cached('milestones', (): Promise<Milestone[]> => delay(data.milestones, 150));
+export const fetchOfficers = cached('officers', (): Promise<Officer[]> => delay(data.officers, 250));
+export const fetchCommittees = cached('committees', (): Promise<Committee[]> => delay(data.committees, 250));
+export const fetchSupporters = cached('supporters', (): Promise<Supporter[]> => delay(data.supporters, 150));
 
 /* ── Directories ─────────────────────────────────────── */
 
-export const fetchMembers = (): Promise<Member[]> => delay(db.members, 450);
+export const fetchMembers = cached('members', (): Promise<Member[]> => delay(db.members, 450));
 export const fetchMemberBySlug = async (slug: string): Promise<Member | null> =>
   delay(db.members.find((m) => m.slug === slug) ?? null, 300);
-export const fetchAffiliates = (): Promise<Affiliate[]> => delay(data.affiliates, 400);
+export const fetchAffiliates = cached('affiliates', (): Promise<Affiliate[]> => delay(data.affiliates, 400));
 
 /* ── Events ──────────────────────────────────────────── */
 
-export const fetchEvents = (): Promise<ChamberEvent[]> => delay(data.events, 350);
+export const fetchEvents = cached('events', (): Promise<ChamberEvent[]> => delay(data.events, 350));
 export const fetchEventBySlug = async (slug: string): Promise<ChamberEvent | null> =>
   delay(data.events.find((e) => e.slug === slug) ?? null, 300);
 export const getEventById = (id: string): ChamberEvent | undefined => data.events.find((e) => e.id === id);
 
 /* ── Content ─────────────────────────────────────────── */
 
-export const fetchArticles = (): Promise<Article[]> =>
-  delay([...data.articles].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')), 350);
+export const fetchArticles = cached('articles', (): Promise<Article[]> =>
+  delay([...data.articles].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')), 350));
 export const fetchArticleBySlug = async (slug: string): Promise<Article | null> =>
   delay(data.articles.find((a) => a.slug === slug) ?? null, 250);
-export const fetchResources = (): Promise<Resource[]> => delay(data.resources, 350);
-export const fetchAlbums = (): Promise<Album[]> => delay(data.albums, 350);
+export const fetchResources = cached('resources', (): Promise<Resource[]> => delay(data.resources, 350));
+export const fetchAlbums = cached('albums', (): Promise<Album[]> => delay(data.albums, 350));
 
 /** Returns a download URL, or a reason it can't be downloaded. */
 export const requestResourceDownload = async (
@@ -153,7 +170,7 @@ export const submitInquiry = async (inquiry: Inquiry): Promise<{ reference: stri
 
 /* ── Membership application ──────────────────────────── */
 
-export const fetchMembershipTiers = (): Promise<MembershipTier[]> => delay(data.membershipTiers, 150);
+export const fetchMembershipTiers = cached('tiers', (): Promise<MembershipTier[]> => delay(data.membershipTiers, 150));
 export const getMembershipTiers = (): MembershipTier[] => data.membershipTiers;
 export const getRequiredDocuments = (): RequiredDocument[] => data.requiredDocuments;
 
@@ -274,6 +291,7 @@ export const updateMemberProfile = async (slug: string, patch: Partial<Member>):
   if (!mem) throw new Error('Profile not found');
   Object.assign(mem, patch);
   saveDb();
+  invalidateCache('members');
   return delay(mem, 700);
 };
 

@@ -55,10 +55,10 @@ export const MembershipForm = ({ vm }: { vm: JoinViewModel }) => {
           >
             <h2 className="text-2xl font-bold text-navy-900">Membership application</h2>
             <p className="mb-6 mt-1.5 text-[15px] text-slate">Tell us about you and your business. All fields are required.</p>
-            <h3 className="mb-3 text-sm font-semibold tracking-wide text-slate uppercase">Contact person</h3>
+            <h3 className="mb-3 font-display text-lg font-bold text-night">Contact person</h3>
             <RegistrantFields form={vm.form} idPrefix="join" />
 
-            <h3 className="mb-3 mt-8 text-sm font-semibold tracking-wide text-slate uppercase">Business</h3>
+            <h3 className="mb-3 mt-8 font-display text-lg font-bold text-night">Business</h3>
             <label className="block">
               <span className="mb-1.5 block text-sm font-semibold text-ink">Registered business name <span className="text-maroon-700">*</span></span>
               <input value={vm.businessName} onChange={(e) => vm.setBusinessName(e.target.value)} placeholder="As shown on your DTI/SEC registration" aria-invalid={vm.businessError ? true : undefined} className="field-input" />

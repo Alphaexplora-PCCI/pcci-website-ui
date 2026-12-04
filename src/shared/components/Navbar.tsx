@@ -38,7 +38,7 @@ const Dropdown = ({ group, solid, pathname }: { group: NavGroup; solid: boolean;
       >
         {group.label}
         <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-        {active && <span className="absolute inset-x-3.5 -bottom-0.5 h-0.5 rounded-full bg-gold-400" />}
+        {active && <span className="absolute inset-x-3.5 -bottom-0.5 h-[3px] rounded-full bg-coral" />}
       </button>
       <AnimatePresence>
         {open && (
@@ -103,7 +103,7 @@ export const Navbar = () => {
       <motion.header
         initial={false}
         animate={{
-          backgroundColor: solid ? 'rgba(255,255,255,0.97)' : 'rgba(255,255,255,0)',
+          backgroundColor: solid ? 'rgba(247,243,234,0.94)' : 'rgba(247,243,234,0)',
           boxShadow: solid ? '0 1px 0 rgba(18,24,41,0.08), 0 8px 24px -12px rgba(11,22,64,0.18)' : '0 0 0 rgba(0,0,0,0)',
         }}
         transition={{ duration: 0.25 }}
@@ -120,7 +120,7 @@ export const Navbar = () => {
               <Seal size={solid ? 38 : 44} className="transition-all duration-300" />
             </span>
             <span className="leading-tight">
-              <span className="block text-[15px] font-extrabold tracking-tight">PCCI New Marikina</span>
+              <span className="block font-display text-[17px] font-extrabold tracking-tight">PCCI New Marikina</span>
               <span className={`hidden text-[11px] font-medium sm:block ${solid ? 'text-slate' : 'text-white/70'}`}>
                 Philippine Chamber of Commerce & Industry
               </span>
@@ -136,7 +136,7 @@ export const Navbar = () => {
                   {({ isActive }) => (
                     <>
                       <span className={isActive ? '' : solid ? 'text-ink/75 hover:text-navy-900' : 'text-white/80 hover:text-white'}>{g.label}</span>
-                      {isActive && <motion.span layoutId="nav-underline" className="absolute inset-x-3.5 -bottom-0.5 h-0.5 rounded-full bg-gold-400" />}
+                      {isActive && <motion.span layoutId="nav-underline" className="absolute inset-x-3.5 -bottom-0.5 h-[3px] rounded-full bg-coral" />}
                     </>
                   )}
                 </NavLink>
@@ -196,12 +196,12 @@ export const Navbar = () => {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 320, damping: 34 }}
-              className="absolute inset-y-0 right-0 flex w-[88vw] max-w-sm flex-col bg-white pb-safe"
+              className="absolute inset-y-0 right-0 flex w-[88vw] max-w-sm flex-col bg-paper pb-safe"
             >
               <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-line px-5">
                 <span className="flex items-center gap-2.5">
                   <Seal size={34} />
-                  <span className="text-[15px] font-extrabold text-navy-900">PCCI New Marikina</span>
+                  <span className="font-display text-[17px] font-extrabold text-night">PCCI New Marikina</span>
                 </span>
                 <button type="button" onClick={() => setOpen(false)} className="grid h-10 w-10 place-items-center rounded-lg text-navy-900 hover:bg-surface" aria-label="Close menu">
                   <X className="h-5 w-5" />
@@ -214,7 +214,7 @@ export const Navbar = () => {
                 {navGroups.map((g) =>
                   g.items ? (
                     <div key={g.label} className="mt-2">
-                      <p className="px-3 pb-1 pt-2 text-xs font-semibold tracking-wide text-slate uppercase">{g.label}</p>
+                      <p className="px-3 pb-1 pt-3 text-sm font-bold text-night">{g.label}</p>
                       {g.items.map((item) => (
                         <NavLink
                           key={item.path}

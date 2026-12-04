@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { Check, ExternalLink, ImagePlus, Loader2, Lock, Plus, X } from 'lucide-react';
 import { useProfileEditorViewModel } from '../viewModels/useProfileEditorViewModel';
-import { MemberCard } from '../../../shared/components/MemberCard';
+import { LedgerList } from '../../../shared/components/Ledger';
+import { MemberRow } from '../../../shared/components/MemberRow';
 import { MemberLogo } from '../../../shared/components/MemberLogo';
 import { CTAButton } from '../../../shared/components/CTAButton';
 import { Notice } from '../../../shared/components/Notice';
@@ -143,7 +144,11 @@ export const PortalProfile = () => {
       <aside className="xl:col-span-4">
         <div className="sticky top-24 space-y-3">
           <p className="text-sm font-semibold text-slate">Directory preview</p>
-          {vm.preview && <MemberCard member={vm.preview} />}
+          {vm.preview && (
+            <LedgerList className="rounded-2xl bg-white px-2">
+              <MemberRow member={vm.preview} index={1} />
+            </LedgerList>
+          )}
           <Notice>Changes appear in the public directory as soon as you save.</Notice>
         </div>
       </aside>

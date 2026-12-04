@@ -11,7 +11,6 @@ export const Affiliates = memo(() => {
       <PageHeader
         crumb="Affiliates & partners"
         parents={[{ label: 'Directory' }]}
-        eyebrow="Affiliates & partners"
         title="Institutional partners of the chamber"
         intro="Government offices, agencies, banks, schools and associations that work with PCCI New Marikina — and what each partnership means for members."
         nextBg="var(--color-surface)"

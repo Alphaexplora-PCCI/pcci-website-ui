@@ -61,6 +61,8 @@ export interface OrgStatement {
   vision: string;
   history: string[];
   nationalAffiliation: string;
+  /** Photo shown beside the history (real chamber photo). */
+  photo: { src: string; caption: string } | null;
   isDraft: boolean;
 }
 
@@ -212,6 +214,8 @@ export interface ChamberEvent {
   slotsRemaining: number | null;
   allowGroup: boolean;
   posterUrl?: string;
+  /** Landscape event photo for cards and headers (real or placeholder). */
+  photoUrl?: string | null;
   partners?: string[];
   tags: string[];
   highlight?: string;

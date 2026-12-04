@@ -16,6 +16,9 @@ const PhotoPlaceholder = ({ label }: { label: string }) => (
   </div>
 );
 
+/** Varied frame shapes so the wall reads like a photo spread, not a grid. */
+const SHAPES = ['aspect-[4/5]', 'aspect-[4/3]', 'aspect-square', 'aspect-[3/4]', 'aspect-[16/10]'];
+
 /** Media Gallery: categorized photo albums with a viewer. */
 export const Gallery = memo(() => {
   const vm = useGalleryViewModel();
@@ -27,7 +30,6 @@ export const Gallery = memo(() => {
       <PageHeader
         crumb="Media gallery"
         parents={[{ label: 'About', path: '/about' }]}
-        eyebrow="Media gallery"
         title="Photos from chamber events"
         intro="Networking nights, induction ceremonies, seminars and outreach."
         nextBg="var(--color-surface)"
@@ -48,30 +50,37 @@ export const Gallery = memo(() => {
           ))}
         </div>
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* A staggered photo wall (CSS columns) — each album keeps its own shape */}
+        <div className="mt-10 columns-1 gap-6 sm:columns-2 lg:columns-3">
           {vm.isLoading
-            ? Array.from({ length: 3 }, (_, i) => <div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-white" />)
+            ? Array.from({ length: 3 }, (_, i) => <div key={i} className="mb-6 aspect-[4/3] animate-pulse rounded-[22px] bg-white/60" />)
             : vm.albums.map((a, i) => (
-                <Reveal key={a.id} delay={(i % 3) * 0.05}>
-                  <button type="button" onClick={() => vm.open(a.id)} className="group block w-full overflow-hidden rounded-2xl border border-line bg-white text-left">
-                    <div className="relative aspect-[4/3] overflow-hidden">
+                <Reveal key={a.id} delay={(i % 3) * 0.05} className="mb-8 break-inside-avoid">
+                  <button type="button" onClick={() => vm.open(a.id)} className="group block w-full text-left">
+                    <div className={`relative overflow-hidden rounded-[22px] bg-night ${SHAPES[i % SHAPES.length]}`}>
                       {a.coverUrl ? (
-                        <img src={a.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.04]" />
+                        <img
+                          src={a.coverUrl}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          width={800}
+                          height={800}
+                          className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04]"
+                        />
                       ) : (
                         <PhotoPlaceholder label="Photos to be uploaded" />
                       )}
-                      <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-navy-950/75 px-2.5 py-1 text-xs font-semibold text-white">
+                      <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-night/80 px-2.5 py-1 text-xs font-semibold text-white">
                         <Images className="h-3.5 w-3.5" /> {a.photos.length}
                       </span>
                     </div>
-                    <div className="p-5">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-semibold tracking-wide text-royal-600 uppercase">{a.category}</span>
-                        <span className="text-slate">· {formatDate(a.date)}</span>
-                        {a.isPlaceholder && <PlaceholderBadge className="text-slate" />}
-                      </div>
-                      <p className="mt-1.5 font-bold text-navy-900">{a.title}</p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded-full bg-mist px-2.5 py-0.5 text-[11px] font-semibold text-cobalt-deep">{a.category}</span>
+                      <span className="text-slate">{formatDate(a.date)}</span>
+                      {a.isPlaceholder && <PlaceholderBadge className="text-slate" />}
                     </div>
+                    <p className="mt-1.5 font-display text-xl leading-snug font-bold text-night group-hover:text-cobalt">{a.title}</p>
                   </button>
                 </Reveal>
               ))}

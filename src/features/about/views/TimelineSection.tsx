@@ -11,10 +11,10 @@ export const TimelineSection = ({ milestones }: { milestones: Milestone[] }) => 
   const scaleY = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
 
   return (
-    <section className="bg-white py-20 sm:py-24" aria-labelledby="timeline-title">
+    <section className="bg-paper py-20 sm:py-28" aria-labelledby="timeline-title">
       <div className="container-page grid gap-12 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <SectionHeading id="timeline-title" eyebrow="Milestones" title="Our journey so far" />
+          <SectionHeading id="timeline-title" title="Our journey so far" />
         </div>
         <div className="relative lg:col-span-8">
           <div className="absolute bottom-2 left-[7px] top-2 w-px bg-line" aria-hidden />
@@ -23,9 +23,9 @@ export const TimelineSection = ({ milestones }: { milestones: Milestone[] }) => 
             {milestones.map((m, i) => (
               <Reveal key={m.id} delay={i * 0.04}>
                 <li className="relative pl-10">
-                  <span className="absolute left-0 top-1.5 h-[15px] w-[15px] rounded-full border-[3px] border-white bg-navy-900 ring-1 ring-navy-900" />
-                  <p className="text-sm font-bold text-royal-600">{m.when}</p>
-                  <h3 className="mt-1 text-xl font-bold text-navy-900">{m.title}</h3>
+                  <span className="absolute left-0 top-1.5 h-[15px] w-[15px] rounded-full border-[3px] border-paper bg-night ring-1 ring-navy-900" />
+                  <p className="font-display text-3xl leading-none font-extrabold text-cobalt">{m.when}</p>
+                  <h3 className="mt-2 font-display text-xl font-bold text-night">{m.title}</h3>
                   <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-slate">{m.body}</p>
                 </li>
               </Reveal>

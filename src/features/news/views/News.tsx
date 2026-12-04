@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import { useNewsViewModel } from '../viewModels/useNewsViewModel';
 import { PageHeader } from '../../../shared/components/PageHeader';
-import { ArticleCard } from '../../../shared/components/ArticleCard';
+import { ArticleLead } from '../../../shared/components/ArticleLead';
+import { ArticleRow } from '../../../shared/components/ArticleRow';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { Reveal } from '../../../shared/components/Reveal';
 
@@ -12,7 +13,6 @@ export const News = memo(() => {
     <div className="w-full bg-surface">
       <PageHeader
         crumb="News"
-        eyebrow="Advocacy & news"
         title="News, advisories and event recaps"
         intro="Updates on Marikina ordinances, tax and BIR advisories, chamber press releases and recaps of our events."
         nextBg="var(--color-surface)"
@@ -36,26 +36,22 @@ export const News = memo(() => {
         </div>
 
         {vm.isLoading ? (
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {Array.from({ length: 3 }, (_, i) => <div key={i} className="h-80 animate-pulse rounded-2xl bg-white" />)}
-          </div>
+          <div className="mt-8 space-y-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/60" />)}</div>
         ) : vm.count === 0 ? (
           <div className="mt-8"><EmptyState title="No articles in this category yet" body="Check back soon — the Secretariat publishes updates regularly." /></div>
         ) : (
-          <>
+          <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-12">
             {vm.featured && (
-              <div className="mt-8">
-                <ArticleCard article={vm.featured} featured />
-              </div>
+              <Reveal className="lg:col-span-7">
+                <ArticleLead article={vm.featured} />
+              </Reveal>
             )}
-            <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <ol className={`border-b border-line ${vm.featured ? 'lg:col-span-5' : 'lg:col-span-8'}`}>
               {vm.rest.map((a, i) => (
-                <Reveal key={a.slug} delay={(i % 3) * 0.05}>
-                  <ArticleCard article={a} />
-                </Reveal>
+                <ArticleRow key={a.slug} article={a} delay={Math.min(i, 4) * 0.05} showExcerpt={!vm.featured} />
               ))}
-            </div>
-          </>
+            </ol>
+          </div>
         )}
       </div>
     </div>

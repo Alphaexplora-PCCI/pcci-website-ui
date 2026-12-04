@@ -23,7 +23,7 @@ export const SealExplainer = ({ parts, active, onActive }: SealExplainerProps) =
   return (
     <section className="bg-surface py-20 sm:py-24" aria-labelledby="seal-title">
       <div className="container-page">
-        <SectionHeading id="seal-title" eyebrow="Our seal" title="What our seal stands for" intro="Each element of the chamber’s seal reflects Marikina and the business community it serves." />
+        <SectionHeading id="seal-title" title="What our seal stands for" intro="Each element of the chamber’s seal reflects Marikina and the business community it serves." />
         <div className="mt-12 grid items-start gap-10 lg:grid-cols-12">
           <div className="lg:sticky lg:top-28 lg:col-span-5">
             <div className="relative mx-auto aspect-square w-full max-w-[420px] overflow-hidden rounded-full bg-white shadow-[0_20px_50px_-25px_rgba(11,22,64,0.4)] ring-1 ring-line">
@@ -53,10 +53,11 @@ export const SealExplainer = ({ parts, active, onActive }: SealExplainerProps) =
                       isActive ? 'border-royal-600/40 bg-white shadow-sm' : 'border-transparent hover:bg-white/70'
                     }`}
                   >
-                    <span className={`text-sm font-bold ${isActive ? 'text-gold-500' : 'text-slate'}`}>{pad2(i + 1)}</span>
+                    <span className={`pt-1 font-display text-sm font-bold ${isActive ? 'text-cobalt' : 'text-slate'}`}>{pad2(i + 1)}</span>
                     <span>
-                      <span className="block text-xs font-semibold tracking-wide text-slate uppercase">{p.label}</span>
-                      <span className="mt-1 block text-lg font-bold text-navy-900">{p.title}</span>
+                      <span className="block font-display text-xl leading-snug font-bold text-night">
+                        {p.title} <span className="font-semibold text-slate">· {p.label}</span>
+                      </span>
                       <span className="mt-1.5 block text-[15px] leading-relaxed text-slate">{p.body}</span>
                     </span>
                   </button>

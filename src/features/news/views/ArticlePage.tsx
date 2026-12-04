@@ -3,7 +3,7 @@ import { useParams } from 'react-router';
 import { Calendar, Check, Link2, UserRound } from 'lucide-react';
 import { useArticleViewModel } from '../viewModels/useNewsViewModel';
 import { PageHeader } from '../../../shared/components/PageHeader';
-import { ArticleCard } from '../../../shared/components/ArticleCard';
+import { ArticleRow } from '../../../shared/components/ArticleRow';
 import { Notice } from '../../../shared/components/Notice';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { CTAButton } from '../../../shared/components/CTAButton';
@@ -26,7 +26,7 @@ export const ArticlePage = memo(() => {
   const a = vm.article;
   return (
     <div className="w-full bg-white">
-      <PageHeader crumb={a.category} parents={[{ label: 'News', path: '/news' }]} eyebrow={a.category} title={a.title} intro={a.excerpt}>
+      <PageHeader crumb={a.category} parents={[{ label: 'News', path: '/news' }]} title={a.title} intro={a.excerpt}>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/70">
           <span className="flex items-center gap-2"><Calendar className="h-4 w-4" />{formatDate(a.date, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
           <span className="flex items-center gap-2"><UserRound className="h-4 w-4" />{a.author}</span>
@@ -55,12 +55,12 @@ export const ArticlePage = memo(() => {
       {vm.related.length > 0 && (
         <section className="bg-surface py-16" aria-labelledby="related-title">
           <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8">
-            <h2 id="related-title" className="text-2xl font-bold text-navy-900">More from the chamber</h2>
-            <div className="mt-6 grid gap-5 md:grid-cols-3">
-              {vm.related.map((r) => (
-                <ArticleCard key={r.slug} article={r} />
+            <h2 id="related-title" className="font-display text-3xl font-extrabold text-night">More from the chamber</h2>
+            <ol className="mt-6 max-w-3xl border-b border-line">
+              {vm.related.map((r, i) => (
+                <ArticleRow key={r.slug} article={r} delay={i * 0.05} />
               ))}
-            </div>
+            </ol>
           </div>
         </section>
       )}

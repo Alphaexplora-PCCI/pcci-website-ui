@@ -1,7 +1,7 @@
 # PCCI New Marikina — Website (frontend)
 
 React 19 · TypeScript · Vite · Tailwind CSS v4 · Motion · Lenis · React Router · qrcode.
-Brand identity and design tokens: see [`BRAND.md`](./BRAND.md) ("Built for Business" — navy, gold, Plus Jakarta Sans).
+Brand identity and design tokens: see [`BRAND.md`](./BRAND.md) (v4 "The Current" — Night, Cobalt, Gold on Ledger Paper; Bricolage Grotesque + Plus Jakarta Sans).
 
 ```bash
 npm install
@@ -61,8 +61,21 @@ src/
     └── views/<Feature>.tsx + <Section>.tsx   # VIEW — page container + sections
 ```
 
-Rules: Views never import `apiService` — they get data from their ViewModel.
+Follows the house standard `mvvm-structure.md`. Rules: Views never import `apiService` — they get data from their ViewModel.
 Page containers only compose sections. Anything used by 2+ features lives in `shared/`.
+Shared hooks with business logic (`useCheckout`, `useDuesPayment`, `useRegistrantForm`) are called only inside ViewModels; views only receive their types.
+
+### Project-specific deviation (recorded here, as the standard requires)
+
+- **Read-only pages** (Home, About, News…): each section calls its feature's ViewModel itself. Reads are cached in `apiService` (`cached()` / `invalidateCache()`), so data loads once per page.
+- **Interactive pages** (directory filters, events tabs + registration drawer, join form, payment link, Member Portal): the page container creates **one** ViewModel instance and passes it to its sections. Calling the hook in each section would create separate copies of the state (filters would stop matching results).
+
+## Performance
+
+- No CDNs: fonts are self-hosted (`@fontsource-variable/*`), icons are tree-shaken SVG (`lucide-react`), brand shapes are inline SVG.
+- Photos are `.webp`; below-the-fold images use `loading="lazy"` + `decoding="async"`.
+- Pages are lazy-loaded per route; home sections below the first screen load only when scrolled near (`WhenVisible`).
+- `vercel.json`: hashed `/assets/*` cached for a year (immutable), `/images/*` for 30 days, `index.html` always revalidated, SPA rewrite for deep links.
 
 ## Placeholder content (replace before launch)
 

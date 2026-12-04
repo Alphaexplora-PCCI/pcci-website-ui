@@ -17,7 +17,6 @@ export const About = memo(() => {
     <div className="relative w-full">
       <PageHeader
         crumb="About"
-        eyebrow="About the chamber"
         title="Serving Marikina’s business community since 2013"
         intro="Our mission, vision and history, the people who lead the chapter, and the committees that run its programmes."
       >
@@ -40,7 +39,7 @@ export const About = memo(() => {
       <CommitteesSection committees={vm.committees} />
       <SealExplainer parts={vm.sealParts} active={vm.activePart} onActive={vm.setActivePart} />
       <TimelineSection milestones={vm.milestones} />
-      <SupportersSection supporters={vm.supporters} />
+      <SupportersSection supporters={vm.supporters} poster={vm.supportersPoster} />
     </div>
   );
 });

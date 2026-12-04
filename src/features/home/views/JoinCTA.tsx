@@ -1,55 +1,61 @@
-import { motion, useScroll, useTransform } from 'motion/react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useRef } from 'react';
+import { useHomeViewModel } from '../viewModels/useHomeViewModel';
 import { CTAButton } from '../../../shared/components/CTAButton';
-import { Gear } from '../../../shared/components/Gear';
-import { RiverLine } from '../../../shared/components/RiverLine';
+import { CurrentLine } from '../../../shared/components/CurrentLine';
 
-const STEPS = [
-  { t: 'Apply online', b: 'Choose your tier and upload your DTI/SEC, Mayor’s Permit and BIR 2303.' },
-  { t: 'Committee review', b: 'The Membership Committee reviews your documents.' },
-  { t: 'Pay your dues', b: 'Once approved, you receive a secure payment link.' },
-  { t: 'Welcome aboard', b: 'Your profile goes live in the directory and your digital member ID is unlocked.' },
-];
-
-/** Membership band: its frame widens from an inset card to full width as it scrolls in. */
+/**
+ * JOIN — Night opens into Cobalt: a circle from the seal grows as you
+ * scroll until the whole band has turned. The four application steps sit
+ * on the last shape of The Current: a rising chart line.
+ */
 export const JoinCTA = () => {
+  const { joinSteps } = useHomeViewModel();
   const ref = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'center center'] });
-  const clipPath = useTransform(scrollYProgress, [0, 1], ['inset(0% 5% 0% 5% round 28px)', 'inset(0% 0% 0% 0% round 0px)']);
+  const clipPath = useTransform(scrollYProgress, [0.1, 1], ['circle(6% at 85% 18%)', 'circle(150% at 85% 18%)']);
+  const discScale = useTransform(scrollYProgress, [0, 1], [0.6, 1]);
 
   return (
-    <section ref={ref} className="bg-white py-16 sm:py-20" aria-labelledby="join-title">
-      <motion.div style={{ clipPath }} className="relative overflow-hidden bg-navy-900 text-white">
-        <Gear size={560} className="pointer-events-none absolute -bottom-56 -right-40 text-white/[0.04]" turns={120} />
-        <div className="relative mx-auto grid w-full max-w-[1200px] gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-5">
-            <p className="eyebrow flex items-center gap-3 text-gold-400">
-              <RiverLine className="w-8" />
-              Membership
-            </p>
-            <h2 id="join-title" className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">
-              Become a member of PCCI New Marikina
-            </h2>
-            <p className="mt-4 max-w-md text-white/70">
-              Open to Marikina enterprises of every size and to professionals who support local business. Applications are
-              reviewed first — you only pay once approved.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <CTAButton to="/join" tone="gold" size="lg">Apply now</CTAButton>
-              <CTAButton to="/resources" tone="outline-light" size="lg">Membership guide</CTAButton>
-            </div>
-          </div>
-          <ol className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-            {STEPS.map((s, i) => (
-              <li key={s.t} className="rounded-2xl bg-white/[0.06] p-6 ring-1 ring-white/10">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-gold-400 text-sm font-bold text-navy-900">{i + 1}</span>
-                <p className="mt-4 font-bold">{s.t}</p>
-                <p className="mt-1 text-sm text-white/70">{s.b}</p>
-              </li>
-            ))}
-          </ol>
+    <section ref={ref} className="relative overflow-hidden bg-night text-white" aria-labelledby="join-title">
+      <motion.div aria-hidden className="absolute inset-0 bg-cobalt" style={{ clipPath: reduced ? 'none' : clipPath }} />
+      <motion.span
+        aria-hidden
+        style={{ scale: discScale }}
+        className="absolute top-[5%] left-[86%] h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-[6px] border-gold-400 sm:top-[18%] sm:left-[85%] sm:h-40 sm:w-40 sm:border-[10px]"
+      />
+
+      <div className="container-page relative pt-24 pb-10 sm:pt-32">
+        <h2 id="join-title" className="max-w-3xl font-display text-[44px] leading-[0.95] font-extrabold sm:text-7xl">
+          Grow with the chamber<span className="text-gold-400">.</span>
+        </h2>
+        <p className="mt-6 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
+          Open to Marikina enterprises of every size and the professionals who support them. Applications are reviewed first —
+          you only pay once approved.
+        </p>
+        <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <CTAButton to="/join" tone="gold" size="lg">
+            Apply for membership
+          </CTAButton>
+          <CTAButton to="/resources" tone="outline-light" size="lg">
+            Membership guide
+          </CTAButton>
         </div>
-      </motion.div>
+      </div>
+
+      {/* The Current ends as a rising chart */}
+      <CurrentLine shapes={['stitch', 'chart']} className="relative mt-6 h-20 sm:h-28" strokeWidth={3} />
+
+      <ol className="container-page relative grid gap-x-8 pb-24 sm:grid-cols-2 sm:pb-28 lg:grid-cols-4">
+        {joinSteps.map((s, i) => (
+          <li key={s.title} className="border-t border-white/20 py-6">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-gold-400 font-display text-sm font-extrabold text-night">{i + 1}</span>
+            <p className="mt-4 font-display text-xl font-bold">{s.title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-white/75">{s.body}</p>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 };

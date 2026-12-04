@@ -1,11 +1,12 @@
 import { memo } from 'react';
 import { Link } from 'react-router';
-import { Download, FileText, Loader2, Lock, Search } from 'lucide-react';
+import { Download, Loader2, Lock, Search } from 'lucide-react';
 import { useResourcesViewModel } from '../viewModels/useResourcesViewModel';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { Notice } from '../../../shared/components/Notice';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { formatDate } from '../../../shared/utils/format';
+import { LedgerItem, LedgerList } from '../../../shared/components/Ledger';
 
 /** Resource & Download Center: public and member-only files. */
 export const Resources = memo(() => {
@@ -14,7 +15,6 @@ export const Resources = memo(() => {
     <div className="w-full bg-surface">
       <PageHeader
         crumb="Resources"
-        eyebrow="Resource & download center"
         title="Forms, guides and seminar materials"
         intro="Membership forms, sponsorship decks and business permit guides are free to download. Seminar slides and some guides are for active members."
         nextBg="var(--color-surface)"
@@ -56,56 +56,52 @@ export const Resources = memo(() => {
         {vm.isPlaceholder && <Notice tone="sample" className="mt-3">File list is sample data — the Secretariat will upload the actual documents.</Notice>}
 
         {vm.isLoading ? (
-          <div className="mt-6 space-y-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white" />)}</div>
+          <div className="mt-6 space-y-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/60" />)}</div>
         ) : vm.resources.length === 0 ? (
           <div className="mt-6"><EmptyState title="No files found" body="Try another search or category." /></div>
         ) : (
-          <ul className="mt-6 space-y-3">
-            {vm.resources.map((r) => {
+          <LedgerList className="mt-8">
+            {vm.resources.map((r, i) => {
               const locked = r.access === 'members' && !vm.isActiveMember;
               const msg = vm.messages[r.id];
+              const action = locked ? (
+                <Link
+                  to={vm.isSignedIn ? '/portal/membership' : '/login?next=/resources'}
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-night/20 px-5 text-sm font-semibold text-night hover:border-night"
+                >
+                  <Lock className="h-4 w-4" /> {vm.isSignedIn ? 'Members only' : 'Log in'}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void vm.download(r)}
+                  disabled={vm.busyId === r.id}
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-night px-5 text-sm font-semibold text-white hover:bg-cobalt disabled:opacity-60"
+                >
+                  {vm.busyId === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download
+                </button>
+              );
               return (
-                <li key={r.id} className="rounded-2xl border border-line bg-white p-5">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-royal-50 text-royal-600">
-                      <FileText className="h-6 w-6" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-bold text-navy-900">{r.title}</h2>
-                        {r.access === 'members' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-gold-50 px-2 py-0.5 text-xs font-semibold text-gold-500 ring-1 ring-gold-100">
-                            <Lock className="h-3 w-3" /> Members only
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">Public</span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-sm text-slate">{r.description}</p>
-                      <p className="mt-1 text-xs text-slate">
-                        {r.category} · {r.fileType} · {r.size} · Updated {formatDate(r.updated)}
-                      </p>
-                    </div>
-                    {locked ? (
-                      <Link to={vm.isSignedIn ? '/portal/membership' : '/login?next=/resources'} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold text-navy-900 hover:bg-surface">
-                        <Lock className="h-4 w-4" /> {vm.isSignedIn ? 'Members only' : 'Log in to download'}
-                      </Link>
+                <LedgerItem key={r.id} index={i + 1} delay={Math.min(i, 4) * 0.04} title={r.title} aside={<span className="hidden sm:block">{action}</span>}>
+                  <p>{r.description}</p>
+                  <p className="mt-1.5 text-sm text-ink">
+                    {r.category} · {r.fileType} · {r.size} · Updated {formatDate(r.updated)} ·{' '}
+                    {r.access === 'members' ? (
+                      <span className="font-semibold text-gold-500">Members only</span>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => void vm.download(r)}
-                        disabled={vm.busyId === r.id}
-                        className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-navy-900 px-4 text-sm font-semibold text-white hover:bg-navy-700 disabled:opacity-60"
-                      >
-                        {vm.busyId === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download
-                      </button>
+                      <span className="font-semibold text-green-700">Free download</span>
                     )}
-                  </div>
-                  {msg && <p className={`mt-3 text-sm ${msg.ok ? 'text-green-700' : 'text-slate'}`} role="status">{msg.text}</p>}
-                </li>
+                  </p>
+                  <div className="mt-4 sm:hidden">{action}</div>
+                  {msg && (
+                    <p className={`mt-3 text-sm ${msg.ok ? 'text-green-700' : 'text-slate'}`} role="status">
+                      {msg.text}
+                    </p>
+                  )}
+                </LedgerItem>
               );
             })}
-          </ul>
+          </LedgerList>
         )}
       </div>
     </div>

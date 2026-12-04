@@ -33,7 +33,7 @@ export const articles: Article[] = [
       'On June 27, 2026, PCCI New Marikina supported the Marikina City Police Station in its Community Outreach Program held at the Agora 2 Complex in Brgy. Sto. Niño, with at least 150 participants expected.',
       'The chamber extends its thanks to all members and partners who continuously support community-building initiatives. Stronger communities, stronger partnerships — a stronger Marikina.',
     ],
-    coverUrl: '/images/outreach-2026.jpg',
+    coverUrl: '/images/outreach-2026.webp',
     isPlaceholder: false,
   },
   {
@@ -98,13 +98,29 @@ export const resources: Resource[] = [
 
 export const albums: Album[] = [
   {
+    id: 'al-around-the-chamber',
+    title: 'Around the chamber',
+    category: 'Networking Nights',
+    date: null,
+    coverUrl: '/images/community-meeting.webp',
+    photos: [
+      { src: '/images/community-meeting.webp', caption: 'Members at a PCCI New Marikina membership meeting' },
+      { src: '/images/community-fellowship.webp', caption: 'Members and guests at a chamber gathering' },
+      { src: '/images/community-members.webp', caption: 'Chamber members and officers' },
+      { src: '/images/community-seminar.webp', caption: 'Participants at a chamber seminar' },
+      { src: '/images/community-awards.webp', caption: 'Recognition on stage' },
+    ],
+    // Real chamber photos; event names and dates to be confirmed by the Secretariat.
+    isPlaceholder: true,
+  },
+  {
     id: 'al-outreach-2026',
     title: 'Community Outreach with Marikina City Police Station',
     category: 'Outreach',
     date: '2026-06-27',
-    coverUrl: '/images/outreach-2026.jpg',
+    coverUrl: '/images/outreach-2026.webp',
     photos: [
-      { src: '/images/outreach-2026.jpg', caption: 'Chamber members with officers of the Marikina City Police Station' },
+      { src: '/images/outreach-2026.webp', caption: 'Chamber members with officers of the Marikina City Police Station' },
       { src: '/images/poster-outreach.webp', caption: 'PCCI New Marikina in Action — thank-you card' },
     ],
     isPlaceholder: false,
@@ -139,9 +155,9 @@ export const albums: Album[] = [
     title: 'Induction of Officers & New Members',
     category: 'Induction Ceremonies',
     date: '2026-01-24',
-    coverUrl: null,
+    coverUrl: '/images/community-awards.webp',
     photos: [
-      { src: null, caption: 'Photos to be uploaded' },
+      { src: '/images/community-awards.webp', caption: 'Sample photo — officers and members on stage' },
       { src: null, caption: 'Photos to be uploaded' },
       { src: null, caption: 'Photos to be uploaded' },
     ],

@@ -5,6 +5,7 @@ export const events: ChamberEvent[] = [
   {
     id: 'ev-xmas-2026',
     slug: 'paskong-negosyo-christmas-fellowship-2026',
+    photoUrl: '/images/community-fellowship.webp', // sample photo from the chamber's page
     title: 'Paskong Negosyo: Christmas Fellowship',
     subtitle: 'Year-end fellowship for members, partners and guests',
     status: 'upcoming',
@@ -31,6 +32,7 @@ export const events: ChamberEvent[] = [
   {
     id: 'ev-induction-2027',
     slug: 'induction-of-officers-and-new-members-2027',
+    photoUrl: '/images/community-awards.webp', // sample photo from the chamber's page
     title: 'Induction of Officers & New Members',
     subtitle: 'Oath-taking of the 2027 officers and welcome of new members',
     status: 'upcoming',
@@ -57,6 +59,7 @@ export const events: ChamberEvent[] = [
   {
     id: 'ev-payments-clinic-2027',
     slug: 'msme-digital-payments-clinic-2027',
+    photoUrl: '/images/community-seminar.webp', // sample photo from the chamber's page
     title: 'MSME Digital Payments Clinic',
     subtitle: 'Get your business ready for QR Ph, e-wallets and online payments',
     status: 'upcoming',
@@ -83,6 +86,7 @@ export const events: ChamberEvent[] = [
   {
     id: 'ev-gmm-q1-2027',
     slug: 'general-membership-meeting-q1-2027',
+    photoUrl: '/images/community-meeting.webp', // sample photo from the chamber's page
     title: 'General Membership Meeting — Q1 2027',
     subtitle: 'Quarterly assembly of members',
     status: 'upcoming',
@@ -127,6 +131,7 @@ export const events: ChamberEvent[] = [
     slotsRemaining: null,
     allowGroup: false,
     posterUrl: '/images/poster-security-seminar.webp',
+    photoUrl: '/images/poster-security-seminar.webp',
     partners: ['DTI National Capital Regional Office', 'Bagong Pilipinas'],
     tags: ['Free seminar', 'Safety'],
     isPlaceholder: false,
@@ -151,6 +156,7 @@ export const events: ChamberEvent[] = [
     slotsRemaining: null,
     allowGroup: false,
     posterUrl: '/images/poster-outreach.webp',
+    photoUrl: '/images/outreach-2026.webp',
     partners: ['Marikina City Police Station'],
     tags: ['Outreach', 'Community'],
     isPlaceholder: false,
@@ -173,6 +179,7 @@ export const events: ChamberEvent[] = [
     slotsRemaining: null,
     allowGroup: false,
     posterUrl: '/images/poster-gmm-1.webp',
+    photoUrl: '/images/poster-gmm-1.webp',
     tags: ['GMM', 'Leadership'],
     isPlaceholder: false,
   },

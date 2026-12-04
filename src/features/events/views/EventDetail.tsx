@@ -75,7 +75,7 @@ export const EventDetail = memo(() => {
 
   return (
     <div className="w-full bg-surface pb-28 lg:pb-24">
-      <PageHeader crumb={ev.title} parents={[{ label: 'Events', path: '/events' }]} eyebrow={ev.isPlaceholder ? 'Sample event' : ev.status === 'past' ? 'Past event' : 'Upcoming event'} title={ev.title} intro={ev.subtitle} nextBg="var(--color-surface)">
+      <PageHeader crumb={ev.title} parents={[{ label: 'Events', path: '/events' }]} title={ev.title} intro={ev.subtitle} nextBg="var(--color-surface)">
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
           <li className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-gold-400" />{ev.dateLabel}</li>
           {ev.timeLabel && <li className="flex items-center gap-2"><Clock className="h-4 w-4 text-gold-400" />{ev.timeLabel}</li>}
@@ -89,6 +89,13 @@ export const EventDetail = memo(() => {
             <ArrowLeft className="h-4 w-4" /> All events
           </Link>
           {ev.isPlaceholder && <Notice tone="sample">Sample event — date, venue, speakers and rates will be confirmed by the Secretariat.</Notice>}
+
+          {ev.photoUrl && ev.photoUrl !== ev.posterUrl && (
+            <figure className="overflow-hidden rounded-2xl bg-night">
+              <img src={ev.photoUrl} alt="" width={1600} height={900} decoding="async" className="aspect-[16/9] w-full object-cover" />
+              {ev.isPlaceholder && <figcaption className="bg-white px-4 py-2 text-xs text-slate">Sample photo from a past chamber event.</figcaption>}
+            </figure>
+          )}
 
           <section className="rounded-2xl border border-line bg-white p-6 sm:p-8">
             <h2 className="text-xl font-bold text-navy-900">About this event</h2>

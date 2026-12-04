@@ -12,7 +12,6 @@ export const Join = memo(() => {
     <div className="relative w-full bg-surface">
       <PageHeader
         crumb="Apply for membership"
-        eyebrow="Membership"
         title="Apply for membership"
         intro="Open to Marikina enterprises of every size and to professionals who support local business. Applications are reviewed first — you pay only once approved."
         nextBg="var(--color-surface)"

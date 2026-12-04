@@ -1,44 +1,78 @@
-import { User } from 'lucide-react';
 import type { Officer } from '../../../shared/models/types';
 import { SectionHeading } from '../../../shared/components/SectionHeading';
 import { Notice } from '../../../shared/components/Notice';
 import { Reveal } from '../../../shared/components/Reveal';
 
-const OfficerCard = ({ o }: { o: Officer }) => (
-  <figure className="h-full overflow-hidden rounded-2xl border border-line bg-white">
-    <div className="grid aspect-[4/3] place-items-center bg-surface">
-      {o.photoUrl ? <img src={o.photoUrl} alt={o.name} className="h-full w-full object-cover" /> : <User className="h-12 w-12 text-slate/35" strokeWidth={1.4} />}
-    </div>
-    <figcaption className="p-5">
-      <p className="text-xs font-semibold tracking-wide text-royal-600 uppercase">{o.position}</p>
-      <p className="mt-1 font-bold text-navy-900">{o.name}</p>
-      <p className="text-sm text-slate">{o.company}</p>
-    </figcaption>
-  </figure>
+/**
+ * One seat on the roster. While names are pending, the position is the
+ * headline; once the Secretariat supplies names, the person leads.
+ */
+const Seat = ({ o }: { o: Officer }) => (
+  <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line py-5">
+    {o.isPlaceholder ? (
+      <>
+        <span className="font-display text-2xl leading-tight font-bold text-night sm:text-[28px]">{o.position}</span>
+        <span className="text-sm text-slate italic">Name to be announced</span>
+      </>
+    ) : (
+      <>
+        <span>
+          <span className="block font-display text-2xl leading-tight font-bold text-night sm:text-[28px]">{o.name}</span>
+          <span className="block text-sm text-slate">{o.company}</span>
+        </span>
+        <span className="text-sm font-semibold text-cobalt">{o.position}</span>
+      </>
+    )}
+  </li>
 );
 
-/** Board of Directors & Officers. */
-export const LeadershipSection = ({ officers, directors, isPlaceholder }: { officers: Officer[]; directors: Officer[]; isPlaceholder: boolean }) => (
-  <section id="leadership" className="scroll-mt-24 bg-surface py-20 sm:py-24" aria-labelledby="leadership-title">
-    <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8">
-      <SectionHeading id="leadership-title" eyebrow="Leadership" title="Board of Directors & Officers" intro="The members elected to lead the chamber." />
-      {isPlaceholder && <Notice tone="sample" className="mt-6">Names, companies and photos will be supplied by the Secretariat.</Notice>}
-      <h3 className="mt-10 text-lg font-bold text-navy-900">Officers</h3>
-      <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-        {officers.map((o, i) => (
-          <Reveal key={o.id} delay={(i % 6) * 0.04}>
-            <OfficerCard o={o} />
+/** Board of Directors & Officers as a printed roster — positions lead until names are confirmed. */
+export const LeadershipSection = ({ officers, directors, isPlaceholder }: { officers: Officer[]; directors: Officer[]; isPlaceholder: boolean }) => {
+  const pendingDirectors = directors.filter((d) => d.isPlaceholder);
+  const namedDirectors = directors.filter((d) => !d.isPlaceholder);
+
+  return (
+    <section id="leadership" className="scroll-mt-24 bg-surface py-20 sm:py-28" aria-labelledby="leadership-title">
+      <div className="container-page grid gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-4">
+          <div className="lg:sticky lg:top-28">
+            <SectionHeading id="leadership-title" title="Board of Directors & Officers" intro="The members elected to lead the chamber." />
+            {isPlaceholder && (
+              <Notice tone="sample" className="mt-6">
+                Names, companies and photos will be supplied by the Secretariat.
+              </Notice>
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-8">
+          <Reveal>
+            <h3 className="font-display text-lg font-bold text-cobalt">Officers</h3>
+            <ul className="mt-3 border-b border-line">
+              {officers.map((o) => (
+                <Seat key={o.id} o={o} />
+              ))}
+            </ul>
           </Reveal>
-        ))}
-      </div>
-      <h3 className="mt-12 text-lg font-bold text-navy-900">Board of Directors</h3>
-      <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-        {directors.map((o, i) => (
-          <Reveal key={o.id} delay={(i % 4) * 0.04}>
-            <OfficerCard o={o} />
+
+          <Reveal delay={0.06} className="mt-12">
+            <h3 className="font-display text-lg font-bold text-cobalt">Board of Directors</h3>
+            <ul className="mt-3 border-b border-line">
+              {namedDirectors.map((o) => (
+                <Seat key={o.id} o={o} />
+              ))}
+              {pendingDirectors.length > 0 && (
+                <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line py-5">
+                  <span className="font-display text-2xl leading-tight font-bold text-night sm:text-[28px]">
+                    {pendingDirectors.length} director {pendingDirectors.length === 1 ? 'seat' : 'seats'}
+                  </span>
+                  <span className="text-sm text-slate italic">Names to be announced</span>
+                </li>
+              )}
+            </ul>
           </Reveal>
-        ))}
+        </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};

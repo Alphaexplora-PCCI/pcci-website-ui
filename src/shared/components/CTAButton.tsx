@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import type { ReactNode } from 'react';
 
-type Tone = 'gold' | 'navy' | 'outline' | 'outline-light' | 'light';
+type Tone = 'gold' | 'navy' | 'cobalt' | 'outline' | 'outline-light' | 'light';
 
 interface CTAButtonProps {
   children: ReactNode;
@@ -19,11 +19,12 @@ interface CTAButtonProps {
 }
 
 const tones: Record<Tone, string> = {
-  gold: 'bg-gold-400 text-navy-900 hover:bg-gold-500',
-  navy: 'bg-navy-900 text-white hover:bg-navy-700',
-  outline: 'border border-navy-900/20 bg-white text-navy-900 hover:border-navy-900 hover:bg-navy-900 hover:text-white',
-  'outline-light': 'border border-white/30 text-white hover:border-white hover:bg-white hover:text-navy-900',
-  light: 'bg-white text-navy-900 hover:bg-gold-50',
+  gold: 'bg-gold-400 text-night hover:bg-white',
+  navy: 'bg-night text-white hover:bg-cobalt',
+  cobalt: 'bg-cobalt text-white hover:bg-night',
+  outline: 'border border-night/20 bg-transparent text-night hover:border-night hover:bg-night hover:text-white',
+  'outline-light': 'border border-white/35 text-white hover:border-white hover:bg-white hover:text-night',
+  light: 'bg-white text-night hover:bg-gold-400',
 };
 
 /** The site's single button component. */
@@ -39,15 +40,20 @@ export const CTAButton = ({
   size = 'md',
   fullWidth = false,
 }: CTAButtonProps) => {
-  const cls = `group inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${
-    size === 'lg' ? 'h-13 px-6 text-base' : 'h-11 px-5 text-[15px]'
-  } ${fullWidth ? 'w-full' : ''} ${tones[tone]} ${className}`;
+  const cls = `group inline-flex items-center justify-center gap-2.5 rounded-full font-semibold transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${
+    size === 'lg' ? 'h-14 pl-7 pr-2.5 text-base' : 'h-11 pl-5 pr-2 text-[15px]'
+  } ${icon === false ? (size === 'lg' ? '!pr-7' : '!pr-5') : ''} ${fullWidth ? 'w-full' : ''} ${tones[tone]} ${className}`;
 
   const content = (
     <>
       <span>{children}</span>
-      {icon !== false &&
-        (icon ?? <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2.25} />)}
+      {icon !== false && (
+        <span
+          className={`grid shrink-0 place-items-center rounded-full bg-current/10 transition-transform duration-300 group-hover:translate-x-0.5 ${size === 'lg' ? 'h-9 w-9' : 'h-7 w-7'}`}
+        >
+          {icon ?? <ArrowRight className="h-4 w-4" strokeWidth={2.25} />}
+        </span>
+      )}
     </>
   );
 

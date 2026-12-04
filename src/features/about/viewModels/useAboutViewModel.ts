@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
 import {
+  fetchAlbums,
   fetchCommittees,
   fetchMilestones,
   fetchOfficers,
@@ -10,9 +11,9 @@ import {
   fetchSupporters,
   getSiteConfig,
 } from '../../../shared/models/apiService';
-import type { Committee, Milestone, Officer, OrgStatement, Pillar, SealPart, Supporter } from '../../../shared/models/types';
+import type { Album, Committee, Milestone, Officer, OrgStatement, Pillar, SealPart, Supporter } from '../../../shared/models/types';
 
-const EMPTY_STATEMENT: OrgStatement = { mission: '', vision: '', history: [], nationalAffiliation: '', isDraft: false };
+const EMPTY_STATEMENT: OrgStatement = { mission: '', vision: '', history: [], nationalAffiliation: '', photo: null, isDraft: false };
 
 /** ViewModel for the About page. */
 export const useAboutViewModel = () => {
@@ -24,6 +25,13 @@ export const useAboutViewModel = () => {
   const officers = useAsyncResource<Officer[]>(fetchOfficers, []);
   const committees = useAsyncResource<Committee[]>(fetchCommittees, []);
   const supporters = useAsyncResource<Supporter[]>(fetchSupporters, []);
+  const albums = useAsyncResource<Album[]>(fetchAlbums, []);
+
+  // The Business Leadership Night thank-you poster that lists these partners.
+  const supportersPoster = useMemo(() => {
+    const photo = albums.data.find((a) => a.id === 'al-leadership-night')?.photos.find((p) => p.src);
+    return photo?.src ? { src: photo.src, caption: 'Business Leadership Night — thank you to our partners' } : null;
+  }, [albums.data]);
 
   // Which part of the seal is highlighted; -1 shows the full seal.
   const [rawActivePart, setActivePart] = useState(-1);
@@ -48,6 +56,7 @@ export const useAboutViewModel = () => {
     committees: committees.data,
     committeesArePlaceholder: committees.data.some((c) => c.isPlaceholder),
     supporters: supporters.data,
+    supportersPoster,
     activePart,
     setActivePart,
   };

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Clock, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { Loader2, Send } from 'lucide-react';
 import { useContactViewModel, SUBJECTS } from '../viewModels/useContactViewModel';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { CTAButton } from '../../../shared/components/CTAButton';
@@ -12,49 +12,59 @@ export const Contact = memo(() => {
   const vm = useContactViewModel();
   const site = vm.siteConfig;
   const items = [
-    { icon: MapPin, label: 'Office', value: site.address, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.mapQuery)}` },
-    { icon: Mail, label: 'Email', value: site.email, href: site.email ? `mailto:${site.email}` : undefined },
-    { icon: Phone, label: 'Phone', value: site.phone, href: site.phone ? `tel:${site.phone}` : undefined },
-    { icon: Clock, label: 'Office hours', value: site.officeHours },
+    { label: 'Office', value: site.address, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.mapQuery)}` },
+    { label: 'Email', value: site.email, href: site.email ? `mailto:${site.email}` : undefined },
+    { label: 'Phone', value: site.phone, href: site.phone ? `tel:${site.phone}` : undefined },
+    { label: 'Office hours', value: site.officeHours },
   ];
 
   return (
     <div className="w-full bg-surface">
-      <PageHeader crumb="Contact" eyebrow="Contact us" title="Get in touch with the chamber" intro="Questions about membership, events, sponsorships or advocacy concerns — send us a message and the Secretariat will respond." nextBg="var(--color-surface)" />
+      <PageHeader crumb="Contact" title="Get in touch with the chamber" intro="Questions about membership, events, sponsorships or advocacy concerns — send us a message and the Secretariat will respond." nextBg="var(--color-surface)" />
       <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-5 pb-24 pt-4 sm:px-8 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
-          <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
+          {/* Contact details as a ruled ledger — no icon tiles */}
+          <dl className="border-b border-night/15">
             {items.map((it) => (
-              <li key={it.label} className="flex gap-4 p-5">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-royal-50 text-royal-600">
-                  <it.icon className="h-5 w-5" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-xs font-semibold tracking-wide text-slate uppercase">{it.label}</span>
+              <div key={it.label} className="grid grid-cols-[5rem_1fr] sm:grid-cols-[6.5rem_1fr] gap-4 border-t border-night/15 py-4">
+                <dt className="pt-0.5 text-sm font-semibold text-slate">{it.label}</dt>
+                <dd className="min-w-0">
                   {it.value ? (
                     it.href ? (
-                      <a href={it.href} target={it.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="mt-0.5 block break-words font-semibold text-navy-900 hover:text-royal-600">
+                      <a href={it.href} target={it.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="block font-display text-base leading-snug font-bold break-words text-night hover:text-cobalt sm:text-lg">
                         {it.value}
                       </a>
                     ) : (
-                      <span className="mt-0.5 block font-semibold text-navy-900">{it.value}</span>
+                      <span className="block font-display text-base leading-snug font-bold text-night sm:text-lg">{it.value}</span>
                     )
                   ) : (
-                    <span className="mt-0.5 block italic text-slate">To be announced</span>
+                    <span className="block text-slate italic">To be announced</span>
                   )}
-                </span>
-              </li>
+                </dd>
+              </div>
             ))}
-          </ul>
-          <div className="overflow-hidden rounded-2xl border border-line bg-white">
+            <div className="grid grid-cols-[5rem_1fr] sm:grid-cols-[6.5rem_1fr] gap-4 border-t border-night/15 py-4">
+              <dt className="pt-0.5 text-sm font-semibold text-slate">Social</dt>
+              <dd className="text-[15px] text-ink">
+                {site.socials.map((soc, i) => (
+                  <span key={soc.label}>
+                    {i > 0 && <span className="text-slate"> · </span>}
+                    {soc.url ? (
+                      <a href={soc.url} target="_blank" rel="noreferrer" className="font-semibold text-cobalt hover:text-night">
+                        {soc.label}
+                      </a>
+                    ) : (
+                      <span>
+                        {soc.label} <span className="text-slate italic">(link to follow)</span>
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </dd>
+            </div>
+          </dl>
+          <div className="overflow-hidden rounded-[22px] bg-white">
             <iframe title="Map: Marikina City Hall" src={vm.mapSrc} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="block h-72 w-full border-0" />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {site.socials.map((s) => (
-              <span key={s.label} className="inline-flex h-10 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-slate">
-                {s.label}: {s.url ? <a href={s.url} className="ml-1 text-royal-600">Visit</a> : <span className="ml-1 italic">link to follow</span>}
-              </span>
-            ))}
           </div>
         </div>
 

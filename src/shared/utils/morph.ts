@@ -91,3 +91,69 @@ export const gearPath = (teeth = 10, size = 200, outer = 0.48, inner = 0.38, hol
 /** Five-point star path centred in a 24×24 box. */
 export const STAR_PATH =
   'M12 1.8l2.9 6.5 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9l7.1-.7z';
+
+/* ── The Current ─────────────────────────────────────────────
+ * One open line that changes shape as you scroll. Every shape is
+ * sampled at the same number of points and written as `M … L …`,
+ * so Motion can interpolate between any two of them.
+ * ─────────────────────────────────────────────────────────── */
+
+export type CurrentShape = 'river' | 'gear' | 'stitch' | 'chart' | 'flat';
+
+const CURRENT_POINTS = 72;
+
+/** y-offset (−1…1) of each shape at position t (0…1) along the line. */
+const shapeY: Record<CurrentShape, (t: number) => number> = {
+  // The Marikina River: two long, lazy bends.
+  river: (t) => Math.sin(t * Math.PI * 2.2 + 0.6) * 0.8,
+  // The seal's gear: flat-topped teeth with sloped flanks.
+  gear: (t) => {
+    const teeth = 9;
+    const f = (t * teeth) % 1;
+    if (f < 0.18) return -0.55;
+    if (f < 0.32) return -0.55 + ((f - 0.18) / 0.14) * 1.1;
+    if (f < 0.68) return 0.55;
+    if (f < 0.82) return 0.55 - ((f - 0.68) / 0.14) * 1.1;
+    return -0.55;
+  },
+  // A shoemaker's stitch: tight, even zig-zag.
+  stitch: (t) => {
+    const n = 18;
+    const f = (t * n) % 1;
+    return (f < 0.5 ? f * 4 - 1 : 3 - f * 4) * 0.35;
+  },
+  // Growth: rises left → right with a few honest dips.
+  chart: (t) => 0.85 - t * 1.7 + Math.sin(t * 19) * 0.12 * (1 - t * 0.4),
+  flat: () => 0,
+};
+
+/** Path for a Current shape across a width × height box. */
+export const currentPath = (shape: CurrentShape, width = 1440, height = 120): string => {
+  const mid = height / 2;
+  const amp = height * 0.42;
+  let d = '';
+  for (let i = 0; i < CURRENT_POINTS; i++) {
+    const t = i / (CURRENT_POINTS - 1);
+    const x = round(t * width);
+    const y = round(mid + shapeY[shape](t) * amp);
+    d += i === 0 ? `M${x},${y}` : ` L${x},${y}`;
+  }
+  return d;
+};
+
+/**
+ * Curved "river-cut" mask in objectBoundingBox units (0…1).
+ * depth 0 = nearly square; depth 1 = deep curve. Same structure for
+ * every depth so the clip can morph on scroll.
+ */
+export const riverCutPath = (depth: number): string => {
+  const r = (n: number) => round(n * 1000) / 1000;
+  const d = 0.04 + depth * 0.14;
+  return [
+    `M0,${r(d)}`,
+    `C${r(0.3)},${r(d * 1.9)} ${r(0.55)},${r(-d * 0.2)} 1,${r(d * 0.5)}`,
+    `L1,${r(1 - d)}`,
+    `C${r(0.7)},${r(1 - d * 1.8)} ${r(0.4)},${r(1 + d * 0.15)} 0,${r(1 - d * 0.6)}`,
+    'Z',
+  ].join(' ');
+};

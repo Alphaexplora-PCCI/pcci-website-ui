@@ -17,7 +17,6 @@ export const Events = memo(() => {
     <div className="relative w-full bg-surface">
       <PageHeader
         crumb="Events"
-        eyebrow="Events & registration"
         title="Chamber events"
         intro="Seminars, general membership meetings, inductions and networking nights. Register and pay online — your QR e-ticket arrives instantly."
         nextBg="var(--color-surface)"

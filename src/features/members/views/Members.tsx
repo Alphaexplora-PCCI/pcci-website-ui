@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import { useMembersViewModel } from '../viewModels/useMembersViewModel';
 import { PageHeader } from '../../../shared/components/PageHeader';
-import { MemberCard } from '../../../shared/components/MemberCard';
+import { LedgerList } from '../../../shared/components/Ledger';
+import { MemberRow } from '../../../shared/components/MemberRow';
 import { Notice } from '../../../shared/components/Notice';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { CTAButton } from '../../../shared/components/CTAButton';
@@ -15,7 +16,6 @@ export const Members = memo(() => {
       <PageHeader
         crumb="Members directory"
         parents={[{ label: 'Directory' }]}
-        eyebrow="Members directory"
         title="Find a member business"
         intro="Search PCCI New Marikina members by industry, barangay or business type — and look for member-to-member perks."
         nextBg="var(--color-surface)"
@@ -40,19 +40,25 @@ export const Members = memo(() => {
         </div>
         {vm.isPlaceholder && <Notice tone="sample" className="mt-5">Sample listings shown for layout. Approved members’ profiles will appear here automatically.</Notice>}
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {vm.isLoading
-            ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-48 animate-pulse rounded-2xl bg-white" />)
-            : vm.results.map((m) => <MemberCard key={m.id} member={m} />)}
-        </div>
+        {vm.isLoading ? (
+          <div className="mt-8 space-y-3">{Array.from({ length: 5 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/60" />)}</div>
+        ) : (
+          vm.results.length > 0 && (
+            <LedgerList className="mt-8">
+              {vm.results.map((m, i) => (
+                <MemberRow key={m.id} member={m} index={i + 1} delay={Math.min(i, 4) * 0.04} />
+              ))}
+            </LedgerList>
+          )
+        )}
         {!vm.isLoading && vm.results.length === 0 && (
           <EmptyState title="No businesses match your filters" body="Try a different industry, barangay or search term." action={<CTAButton tone="outline" onClick={vm.clear} icon={false}>Clear filters</CTAButton>} />
         )}
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl bg-navy-900 p-7 text-white sm:flex-row sm:items-center sm:p-8">
+        <div className="mt-14 flex flex-col items-start justify-between gap-5 rounded-[28px] bg-cobalt p-7 text-white sm:flex-row sm:items-center sm:p-10">
           <div>
-            <p className="text-xl font-bold">Want your business listed here?</p>
-            <p className="mt-1 text-white/70">Profiles are published once membership is approved and dues are paid.</p>
+            <p className="font-display text-2xl font-extrabold sm:text-3xl">Want your business listed here?</p>
+            <p className="mt-1 text-white/80">Profiles are published once membership is approved and dues are paid.</p>
           </div>
           <CTAButton to="/join" tone="gold">Apply for membership</CTAButton>
         </div>
