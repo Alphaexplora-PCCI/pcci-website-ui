@@ -12,8 +12,8 @@ npm run lint
 
 Set `VITE_API_BASE_URL` in `.env.local` once the Node.js API exists.
 
-Scope of this build: **public site + Member Portal UI**, running on mock data.
-The Admin / Secretariat backend and the Node.js API come next.
+Scope of this build: **public site + Member Portal + Admin (Secretariat) panel UI**, running on mock data.
+The Node.js API comes next.
 
 ## Routes
 
@@ -32,6 +32,7 @@ The Admin / Secretariat backend and the Node.js API come next.
 | `/pay/:token` | `join` | Payment link sent after approval (`APPROVED_FOR_PAYMENT` → `ACTIVE`) |
 | `/login` | `auth` | Member login (mock) with one-click demo accounts |
 | `/portal/*` | `portal` | Member Portal: overview, membership (renew, certificate, digital ID), business profile editor, my events (QR tickets, certificates), payments & receipts |
+| `/admin/*` | `admin` | Secretariat panel (one admin role): dashboard, applications (document check → approve with payment link / decline with reason), payments & ORs (verify deposits, record OR numbers, CSV), members (renewal reminders, feature on home, add to directory, CSV), events (attendees + CSV, QR / code check-in, create & edit), website content (news, resources, gallery, officers, affiliates) |
 
 ## Demo accounts (mock login)
 
@@ -44,7 +45,15 @@ Any password with 4+ characters works, or use the buttons on `/login` (they also
 | `ana@tumanatextile.ph` | PENDING_REVIEW |
 | `carlo@malandaymetal.ph` | EXPIRED |
 
-Demo changes (payments, profile edits, registrations) persist in `localStorage` (`pcci.mockdb.v1`).
+Demo changes (payments, profile edits, registrations, admin actions) persist in `localStorage` (`pcci.mockdb.v3`).
+The admin panel and the public site share this mock database, so an approved application, a verified deposit,
+a new event or an edited article shows on the website and in the Member Portal right away.
+
+### Admin demo login
+
+Open `/admin` and sign in with `admin@pccinewmarikina.ph` and any password of 4+ characters (or click "Fill in the demo login").
+The public navbar and footer are hidden inside `/admin`, and the admin code is a separate lazy chunk the public site never loads.
+QR check-in uses the camera where the browser supports `BarcodeDetector` (Chrome/Edge on Android, desktop Chrome); elsewhere staff type the ticket code.
 
 ## MVVM structure
 
@@ -52,7 +61,7 @@ Demo changes (payments, profile edits, registrations) persist in `localStorage` 
 src/
 ├── main.tsx / App.tsx / index.css     # bootstrap, lazy routes, design tokens, print CSS
 ├── shared/
-│   ├── models/        # MODEL — types.ts, apiService.ts (async, swappable), mock/*.ts (+ mockData.ts barrel)
+│   ├── models/        # MODEL — types.ts, apiService.ts + adminService.ts (async, swappable), mockDb.ts, mock/*.ts (+ mockData.ts barrel)
 │   ├── hooks/         # useAsyncResource, useSession, useCheckout, useDuesPayment, useRegistrantForm…
 │   ├── utils/         # format, validation, qr, morph path generators, motion presets
 │   └── components/    # Navbar, Footer, PageHeader, PaymentPicker, CheckoutPanel, TicketCard, Modal…

@@ -9,3 +9,4 @@ export * from './mock/directory';
 export * from './mock/events';
 export * from './mock/content';
 export * from './mock/accounts';
+export * from './mock/admin';

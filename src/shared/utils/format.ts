@@ -53,3 +53,15 @@ export const paymentMethodLabel: Record<PaymentMethodId, string> = {
 
 export const eventRateLabel = (ev: Pick<ChamberEvent, 'memberRate' | 'guestRate'>): string =>
   ev.memberRate === 0 && ev.guestRate === 0 ? 'Free admission' : `Members ${formatPeso(ev.memberRate)} · Guests ${formatPeso(ev.guestRate)}`;
+
+export const formatDateTime = (iso: string): string =>
+  new Date(iso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/** "today", "yesterday", "3 days ago", else a short date. */
+export const formatAgo = (iso: string): string => {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return `today, ${new Date(iso).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}`;
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `${days} days ago`;
+  return new Date(iso).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+};

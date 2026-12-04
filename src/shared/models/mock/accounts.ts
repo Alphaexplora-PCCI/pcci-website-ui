@@ -17,6 +17,8 @@ const juanPayments: PaymentRecord[] = [
     billing: billingJuan,
     payer: juan,
     orIssued: true,
+    orNumber: 'OR 0001287',
+    context: { kind: 'dues', accountId: 'acc-juan' },
   },
   {
     id: 'pay-2',
@@ -30,6 +32,7 @@ const juanPayments: PaymentRecord[] = [
     billing: billingJuan,
     payer: juan,
     orIssued: false,
+    context: { kind: 'event', eventId: 'ev-xmas-2026', registrationRef: 'EV-2026-J7Q2K', accountId: 'acc-juan' },
   },
 ];
 
@@ -109,5 +112,36 @@ export const accounts: MemberAccount[] = [
     paymentToken: null,
     registrations: [],
     payments: [],
+  },
+  {
+    // Not a demo login — gives the admin a renewal deposit to verify.
+    id: 'acc-gearline',
+    person: { firstName: 'Ricardo', lastName: 'Villanueva', contactNumber: '0917 640 1188', email: 'rick@gearlinefab.ph' },
+    memberId: 'PCCI-NM-2013-0003',
+    businessName: 'Gearline Fabrication Co.',
+    memberSlug: 'gearline-fabrication-co',
+    tierId: 'medium',
+    status: 'ACTIVE',
+    memberSince: 2013,
+    expiresOn: '2026-12-31',
+    applicationRef: 'NM-APP-2013-0003',
+    paymentToken: null,
+    registrations: [],
+    payments: [
+      {
+        id: 'pay-gearline-renew',
+        receiptNo: 'PR-2026-0351',
+        date: '2026-12-01',
+        description: 'Annual membership dues 2027 — Medium Enterprise',
+        items: [{ label: 'Annual dues — Medium Enterprise', quantity: 1, unitPrice: 6000 }],
+        total: 6000,
+        method: 'manual',
+        status: 'PENDING_VERIFICATION',
+        billing: { businessName: 'Gearline Fabrication Co.', businessAddress: 'Industrial Valley, Marikina City', tin: '204-118-552-000' },
+        payer: { firstName: 'Ricardo', lastName: 'Villanueva', contactNumber: '0917 640 1188', email: 'rick@gearlinefab.ph' },
+        orIssued: false,
+        context: { kind: 'dues', accountId: 'acc-gearline' },
+      },
+    ],
   },
 ];

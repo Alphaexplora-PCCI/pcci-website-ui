@@ -10,6 +10,9 @@
  * must run server-side; the browser should only receive a checkout URL.
  */
 import * as data from './mockData';
+import { applyDuesToAccount, cached, code, db, delay, invalidateCache, logActivity, makeReference, resetDb, saveDb, today } from './mockDb';
+
+export { invalidateCache };
 import type {
   Affiliate,
   Album,
@@ -49,9 +52,6 @@ import type {
 
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '';
 
-const delay = <T>(value: T, ms = 350): Promise<T> =>
-  new Promise((resolve) => setTimeout(() => resolve(structuredClone(value)), ms));
-
 /** Thin fetch wrapper for when the backend exists. */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, { headers: { 'Content-Type': 'application/json' }, ...init });
@@ -59,57 +59,8 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-/* ── Read cache ──────────────────────────────────────────
- * Several sections of one page may call the same ViewModel (per the
- * MVVM standard each section reads its own data). Caching the request
- * promise here means the data is fetched once and shared. Framework-
- * agnostic: no React in this layer.
- */
-const cache = new Map<string, Promise<unknown>>();
-const cached =
-  <T>(key: string, fn: () => Promise<T>) =>
-  (): Promise<T> => {
-    if (!cache.has(key)) cache.set(key, fn().catch((e) => { cache.delete(key); throw e; }));
-    return cache.get(key) as Promise<T>;
-  };
-/** Drop cached reads after data changes (e.g. a profile edit). */
-export const invalidateCache = (...keys: string[]) => keys.forEach((k) => cache.delete(k));
-
-const code = (len = 4) => Math.random().toString(36).toUpperCase().slice(2, 2 + len).padEnd(len, 'X');
-const makeReference = (prefix: string) => `${prefix}-${new Date().getFullYear()}-${code(5)}`;
-const today = () => new Date().toISOString().slice(0, 10);
-
-/* ── Mock "database" (accounts change when members pay, edit profiles, register) ── */
-
-const DB_KEY = 'pcci.mockdb.v1';
-interface MockDb {
-  accounts: MemberAccount[];
-  members: Member[];
-}
-const loadDb = (): MockDb => {
-  try {
-    const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw) as MockDb;
-  } catch {
-    /* storage unavailable */
-  }
-  return { accounts: structuredClone(data.accounts), members: structuredClone(data.members) };
-};
-const db: MockDb = loadDb();
-const saveDb = () => {
-  try {
-    localStorage.setItem(DB_KEY, JSON.stringify(db));
-  } catch {
-    /* storage unavailable */
-  }
-};
 /** Reset demo data (used by the login page). */
-export const resetDemoData = () => {
-  db.accounts = structuredClone(data.accounts);
-  db.members = structuredClone(data.members);
-  saveDb();
-  invalidateCache('members');
-};
+export const resetDemoData = () => resetDb();
 
 /* ── Site ────────────────────────────────────────────── */
 
@@ -123,7 +74,7 @@ export const fetchPillars = cached('pillars', (): Promise<Pillar[]> => delay(dat
 export const fetchOrgStatement = cached('org', (): Promise<OrgStatement> => delay(data.orgStatement, 150));
 export const fetchSealParts = cached('seal', (): Promise<SealPart[]> => delay(data.sealParts, 150));
 export const fetchMilestones = cached('milestones', (): Promise<Milestone[]> => delay(data.milestones, 150));
-export const fetchOfficers = cached('officers', (): Promise<Officer[]> => delay(data.officers, 250));
+export const fetchOfficers = cached('officers', (): Promise<Officer[]> => delay(db.officers, 250));
 export const fetchCommittees = cached('committees', (): Promise<Committee[]> => delay(data.committees, 250));
 export const fetchSupporters = cached('supporters', (): Promise<Supporter[]> => delay(data.supporters, 150));
 
@@ -132,30 +83,30 @@ export const fetchSupporters = cached('supporters', (): Promise<Supporter[]> => 
 export const fetchMembers = cached('members', (): Promise<Member[]> => delay(db.members, 450));
 export const fetchMemberBySlug = async (slug: string): Promise<Member | null> =>
   delay(db.members.find((m) => m.slug === slug) ?? null, 300);
-export const fetchAffiliates = cached('affiliates', (): Promise<Affiliate[]> => delay(data.affiliates, 400));
+export const fetchAffiliates = cached('affiliates', (): Promise<Affiliate[]> => delay(db.affiliates, 400));
 
 /* ── Events ──────────────────────────────────────────── */
 
-export const fetchEvents = cached('events', (): Promise<ChamberEvent[]> => delay(data.events, 350));
+export const fetchEvents = cached('events', (): Promise<ChamberEvent[]> => delay(db.events, 350));
 export const fetchEventBySlug = async (slug: string): Promise<ChamberEvent | null> =>
-  delay(data.events.find((e) => e.slug === slug) ?? null, 300);
-export const getEventById = (id: string): ChamberEvent | undefined => data.events.find((e) => e.id === id);
+  delay(db.events.find((e) => e.slug === slug) ?? null, 300);
+export const getEventById = (id: string): ChamberEvent | undefined => db.events.find((e) => e.id === id);
 
 /* ── Content ─────────────────────────────────────────── */
 
 export const fetchArticles = cached('articles', (): Promise<Article[]> =>
-  delay([...data.articles].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')), 350));
+  delay([...db.articles].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')), 350));
 export const fetchArticleBySlug = async (slug: string): Promise<Article | null> =>
-  delay(data.articles.find((a) => a.slug === slug) ?? null, 250);
-export const fetchResources = cached('resources', (): Promise<Resource[]> => delay(data.resources, 350));
-export const fetchAlbums = cached('albums', (): Promise<Album[]> => delay(data.albums, 350));
+  delay(db.articles.find((a) => a.slug === slug) ?? null, 250);
+export const fetchResources = cached('resources', (): Promise<Resource[]> => delay(db.resources, 350));
+export const fetchAlbums = cached('albums', (): Promise<Album[]> => delay(db.albums, 350));
 
 /** Returns a download URL, or a reason it can't be downloaded. */
 export const requestResourceDownload = async (
   resourceId: string,
   account: MemberAccount | null,
 ): Promise<{ ok: boolean; message: string; url?: string }> => {
-  const r = data.resources.find((x) => x.id === resourceId);
+  const r = db.resources.find((x) => x.id === resourceId);
   if (!r) return delay({ ok: false, message: 'File not found.' });
   if (r.access === 'members' && account?.status !== 'ACTIVE')
     return delay({ ok: false, message: 'This file is for active members. Please log in to download.' });
@@ -179,21 +130,26 @@ export const submitMembershipApplication = async (
   businessName: string,
   tierId: TierId,
   documents: { id: RequiredDocumentId; file: File }[],
-): Promise<MembershipApplication> =>
+): Promise<MembershipApplication> => {
   // Real API: multipart upload of the documents; status starts at PENDING_REVIEW.
-  delay(
-    {
-      reference: makeReference('NM-APP'),
-      applicant,
-      businessName,
-      tierId,
-      documents: documents.map((d) => ({ id: d.id, fileName: d.file.name, size: d.file.size })),
-      status: 'PENDING_REVIEW' as const,
-      submittedAt: new Date().toISOString(),
-      paymentToken: null,
-    },
-    900,
-  );
+  const app: MembershipApplication = {
+    id: `app-${code(6)}`,
+    accountId: null,
+    reference: makeReference('NM-APP'),
+    applicant,
+    businessName,
+    tierId,
+    documents: documents.map((d) => ({ id: d.id, fileName: d.file.name, size: d.file.size })),
+    status: 'PENDING_REVIEW',
+    submittedAt: new Date().toISOString(),
+    paymentToken: null,
+  };
+  db.applications.unshift(app);
+  const tier = data.membershipTiers.find((t) => t.id === tierId)?.name ?? tierId;
+  logActivity('application', `New application from ${businessName} (${tier}).`);
+  saveDb();
+  return delay(app, 900);
+};
 
 /* ── Payments ────────────────────────────────────────── */
 
@@ -251,20 +207,31 @@ export const registerForEvent = async (params: {
     rate,
     status: pending ? 'PENDING_PAYMENT' : 'VALID',
   }));
+  const reference = makeReference('EV');
+  const paid = payment ? { ...payment, context: { kind: 'event' as const, eventId: event.id, registrationRef: reference, accountId } } : null;
   const reg: EventRegistration = {
-    reference: makeReference('EV'),
+    reference,
     eventId: event.id,
     registrant,
     tickets,
-    payment,
+    payment: paid,
     submittedAt: new Date().toISOString(),
   };
+  // Every registration is kept for the admin attendee list and check-in.
+  db.registrations.unshift(structuredClone(reg));
+  const ev = db.events.find((e) => e.id === event.id);
+  if (ev && ev.slotsRemaining !== null) ev.slotsRemaining = Math.max(0, ev.slotsRemaining - tickets.length);
   const acc = accountId ? db.accounts.find((a) => a.id === accountId) : null;
   if (acc) {
-    acc.registrations.unshift({ eventId: event.id, tickets, attended: false });
-    if (payment) acc.payments.unshift(payment);
-    saveDb();
+    acc.registrations.unshift({ eventId: event.id, tickets: structuredClone(tickets), attended: false });
+    if (paid) acc.payments.unshift(structuredClone(paid));
   }
+  logActivity(
+    'event',
+    `${registrant.firstName} ${registrant.lastName} registered ${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'} for ${event.title}${pending ? ' — deposit to verify' : ''}.`,
+  );
+  saveDb();
+  invalidateCache('events');
   return delay(reg, 600);
 };
 
@@ -299,18 +266,14 @@ export const updateMemberProfile = async (slug: string, patch: Partial<Member>):
 export const recordDuesPayment = async (accountId: string, payment: PaymentRecord): Promise<MemberAccount> => {
   const acc = db.accounts.find((a) => a.id === accountId);
   if (!acc) throw new Error('Account not found');
-  acc.payments.unshift(payment);
-  if (payment.status === 'PAID') {
-    const base = acc.expiresOn && acc.status === 'ACTIVE' ? new Date(acc.expiresOn) : new Date();
-    base.setFullYear(base.getFullYear() + 1);
-    acc.expiresOn = base.toISOString().slice(0, 10);
-    if (acc.status !== 'ACTIVE') {
-      acc.status = 'ACTIVE';
-      acc.memberSince = acc.memberSince ?? new Date().getFullYear();
-      acc.memberId = acc.memberId ?? `PCCI-NM-${new Date().getFullYear()}-${code(4)}`;
-    }
-    acc.paymentToken = null;
-  }
+  acc.payments.unshift({ ...payment, context: { kind: 'dues', accountId } });
+  if (payment.status === 'PAID') applyDuesToAccount(acc);
+  logActivity(
+    'payment',
+    payment.status === 'PAID'
+      ? `${acc.businessName} paid annual dues online.`
+      : `${acc.businessName} uploaded a deposit slip for annual dues — to verify.`,
+  );
   saveDb();
   return delay(acc, 300);
 };

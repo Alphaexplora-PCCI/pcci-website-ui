@@ -31,6 +31,7 @@ const loaders = {
   paymentLink: named(() => import('./features/join/views/PaymentLink'), 'PaymentLink'),
   login: named(() => import('./features/auth/views/Login'), 'Login'),
   portal: named(() => import('./features/portal/views/Portal'), 'Portal'),
+  admin: named(() => import('./features/admin/views/Admin'), 'Admin'),
   notFound: named(() => import('./shared/components/NotFound'), 'NotFound'),
 };
 
@@ -50,6 +51,7 @@ const Join = lazy(loaders.join);
 const PaymentLink = lazy(loaders.paymentLink);
 const Login = lazy(loaders.login);
 const Portal = lazy(loaders.portal);
+const Admin = lazy(loaders.admin);
 const NotFound = lazy(loaders.notFound);
 
 const page = (node: ReactNode) => (
@@ -58,16 +60,21 @@ const page = (node: ReactNode) => (
   </PageShell>
 );
 
-/** The portal animates as one page; everything else per pathname. */
-const transitionKey = (pathname: string) => (pathname.startsWith('/portal') ? '/portal' : pathname);
+const isAdmin = (pathname: string) => pathname === '/admin' || pathname.startsWith('/admin/');
+
+/** The portal and admin animate as one page each; everything else per pathname. */
+const transitionKey = (pathname: string) => (pathname.startsWith('/portal') ? '/portal' : isAdmin(pathname) ? '/admin' : pathname);
 
 function AnimatedRoutes() {
   const location = useLocation();
   const lenis = useLenis();
 
-  // Warm up page chunks once the first page has painted.
+  // Warm up public page chunks once the first page has painted (not the admin panel).
   useEffect(() => {
-    const id = window.setTimeout(() => Object.values(loaders).forEach((l) => void l()), 2500);
+    const id = window.setTimeout(
+      () => Object.entries(loaders).forEach(([k, l]) => k !== 'admin' && void l()),
+      2500,
+    );
     return () => window.clearTimeout(id);
   }, []);
 
@@ -96,22 +103,26 @@ function AnimatedRoutes() {
         <Route path="/pay/:token" element={page(<PaymentLink />)} />
         <Route path="/login" element={page(<Login />)} />
         <Route path="/portal/*" element={page(<Portal />)} />
+        <Route path="/admin/*" element={page(<Admin />)} />
         <Route path="*" element={page(<NotFound />)} />
       </Routes>
     </AnimatePresence>
   );
 }
 
+/** Public chrome (navbar, footer, scroll bar) is hidden inside the admin panel. */
 function App() {
+  const { pathname } = useLocation();
+  const admin = isAdmin(pathname);
   return (
     <SessionProvider>
       <SmoothScroller>
-        <ScrollProgress />
-        <Navbar />
+        {!admin && <ScrollProgress />}
+        {!admin && <Navbar />}
         <main id="main" className="relative">
           <AnimatedRoutes />
         </main>
-        <Footer />
+        {!admin && <Footer />}
       </SmoothScroller>
     </SessionProvider>
   );

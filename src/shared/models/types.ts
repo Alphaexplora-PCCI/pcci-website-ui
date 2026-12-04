@@ -336,7 +336,17 @@ export interface PaymentRecord {
   billing: BillingDetails;
   payer: RegistrantDetails;
   orIssued: boolean;
+  /** Official Receipt number recorded by the Treasurer/admin. */
+  orNumber?: string | null;
+  /** What the payment was for — lets the admin apply its effects. */
+  context?: PaymentContext;
+  /** Why a manual payment was rejected. */
+  rejectReason?: string | null;
 }
+
+export type PaymentContext =
+  | { kind: 'dues'; accountId: string }
+  | { kind: 'event'; eventId: string; registrationRef: string; accountId: string | null };
 
 export type TicketStatus = 'VALID' | 'PENDING_PAYMENT' | 'USED';
 
@@ -365,6 +375,9 @@ export interface EventRegistration {
 }
 
 export interface MembershipApplication {
+  id: string;
+  /** Linked portal account, once one exists. */
+  accountId: string | null;
   reference: string;
   applicant: RegistrantDetails;
   businessName: string;
@@ -373,6 +386,8 @@ export interface MembershipApplication {
   status: MembershipStatus;
   submittedAt: string;
   paymentToken: string | null;
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
 }
 
 /* ── Member accounts (portal) ────────────────────────── */
@@ -398,4 +413,65 @@ export interface DemoLogin {
   label: string;
   email: string;
   status: MembershipStatus;
+}
+
+/* ── Admin ───────────────────────────────────────────── */
+
+export interface AdminUser {
+  name: string;
+  email: string;
+}
+
+export type ActivityKind = 'application' | 'payment' | 'member' | 'event' | 'content';
+
+export interface ActivityItem {
+  id: string;
+  at: string;
+  kind: ActivityKind;
+  text: string;
+}
+
+/** A payment as the admin sees it: the record plus who it belongs to. */
+export interface AdminPayment extends PaymentRecord {
+  accountName: string | null;
+  eventTitle: string | null;
+}
+
+/** A directory listing and/or a portal account (either can be missing). */
+export interface AdminMemberRow {
+  key: string;
+  member: Member | null;
+  account: MemberAccount | null;
+}
+
+export interface AdminEventSummary {
+  event: ChamberEvent;
+  ticketsSold: number;
+  checkedIn: number;
+  collected: number;
+}
+
+export interface AdminAttendee extends Ticket {
+  registrationRef: string;
+  buyer: string;
+  buyerEmail: string;
+  paid: boolean;
+}
+
+export interface CheckInResult {
+  ok: boolean;
+  message: string;
+  ticket: AdminAttendee | null;
+}
+
+export interface AdminDashboard {
+  pendingApplications: number;
+  paymentsToVerify: number;
+  orsToIssue: number;
+  activeMembers: number;
+  expiringSoon: number;
+  upcomingEvents: number;
+  ticketsSold: number;
+  collectedThisMonth: number;
+  activity: ActivityItem[];
 }
