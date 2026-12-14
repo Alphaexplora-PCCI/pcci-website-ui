@@ -11,7 +11,7 @@ interface SealExplainerProps {
 }
 
 /**
- * "Our seal" — select an element (or scroll through them) and the seal
+ * "Our seal", select an element (or scroll through them) and the seal
  * eases in to show that detail.
  */
 export const SealExplainer = ({ parts, active, onActive }: SealExplainerProps) => {

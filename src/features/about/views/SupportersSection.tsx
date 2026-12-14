@@ -27,11 +27,11 @@ export const SupportersSection = ({ supporters, poster }: SupportersSectionProps
           <SectionHeading
             id="supporters-title"
             title="Thank you to the brands that support the chamber"
-            intro="Partners of our General Membership Meeting — Business Leadership Night, “Leading Beyond Challenges: Adapt, Evolve, Succeed.”"
+            intro="Partners of our General Membership Meeting, Business Leadership Night: “Leading Beyond Challenges: Adapt, Evolve, Succeed.”"
           />
         </Reveal>
         <Reveal delay={0.08}>
-          {/* Names set in type, spaced apart — no boxes, no bullets */}
+          {/* Names set in type, spaced apart, no boxes, no bullets */}
           <ul className="mt-10 -ml-1 flex flex-wrap gap-x-7 gap-y-3 font-display text-xl leading-snug font-bold sm:text-2xl">
             {supporters.map((s, i) => (
               <li key={s.id} title={s.kind} className={i % 3 === 1 ? 'text-cobalt' : 'text-night'}>

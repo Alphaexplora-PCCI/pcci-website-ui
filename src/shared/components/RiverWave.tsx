@@ -12,7 +12,7 @@ interface RiverWaveProps {
 
 /**
  * A gentle curved edge between sections, taken from the seal's river.
- * The curve eases between two shapes as it scrolls past — subtle, not wavy.
+ * The curve eases between two shapes as it scrolls past, subtle, not wavy.
  */
 export const RiverWave = ({ fill, className = '', line = false }: RiverWaveProps) => {
   const ref = useRef<HTMLDivElement>(null);

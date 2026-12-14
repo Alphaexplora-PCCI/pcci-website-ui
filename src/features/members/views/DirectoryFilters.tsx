@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react';
 import type { IndustryFilter, TypeFilter } from '../viewModels/useMembersViewModel';
+import { Skel } from '../../../shared/components/Skeleton';
 
 interface DirectoryFiltersProps {
   query: string;
@@ -13,6 +14,8 @@ interface DirectoryFiltersProps {
   businessType: TypeFilter;
   onBusinessType: (v: TypeFilter) => void;
   resultCount: number;
+  /** The first batch is still loading (the count isn't known yet). */
+  isLoading?: boolean;
   activeFilters: number;
   onClear: () => void;
 }
@@ -59,9 +62,13 @@ export const DirectoryFilters = (p: DirectoryFiltersProps) => (
       </div>
     </div>
     <div className="mt-3 flex items-center justify-between gap-3 text-sm text-slate">
-      <p aria-live="polite">
-        Showing <strong className="text-ink">{p.resultCount}</strong> {p.resultCount === 1 ? 'business' : 'businesses'}
-      </p>
+      {p.isLoading ? (
+        <Skel className="h-4 w-36" />
+      ) : (
+        <p aria-live="polite">
+          Showing <strong className="text-ink">{p.resultCount}</strong> {p.resultCount === 1 ? 'business' : 'businesses'}
+        </p>
+      )}
       {p.activeFilters > 0 && (
         <button type="button" onClick={p.onClear} className="font-semibold text-royal-600 hover:text-navy-900">
           Clear filters ({p.activeFilters})

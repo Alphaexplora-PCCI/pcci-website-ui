@@ -1,17 +1,16 @@
 /**
- * MODEL — admin (Secretariat) service. Same rules as apiService: async,
- * no React, swappable for real Node.js endpoints. Reads and writes the
- * shared mock database, so admin changes show on the public site and in
- * the Member Portal.
+ * MODEL, admin (Secretariat) service. Same rules as apiService: async,
+ * no React. Every call goes to the PCCI API with the admin's token, so a
+ * change made here shows on the public website and in the Member Portal.
  */
-import * as data from './mockData';
-import { applyDuesToAccount, code, db, delay, invalidateCache, logActivity, saveDb, today } from './mockDb';
-import { daysUntil } from '../utils/format';
+import { fetchAll, fetchPage, formData, invalidateCache, request, setToken, type ListPage } from './http';
 import type {
   AdminAttendee,
   AdminDashboard,
+  AdminEventDetail,
   AdminEventSummary,
   AdminMemberRow,
+  AdminRsvpEntry,
   AdminPayment,
   AdminUser,
   Affiliate,
@@ -19,368 +18,256 @@ import type {
   Article,
   ChamberEvent,
   CheckInResult,
+  ContentSearchHit,
+  EmailChangeRequest,
+  EmailChangeStatus,
+  EventPhase,
+  EventVisibility,
   Member,
-  MemberAccount,
   MembershipApplication,
   Officer,
-  PaymentRecord,
   Resource,
-  Ticket,
 } from './types';
 
-export const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
+const admin = { auth: 'admin' as const };
 
-const tierName = (id: string) => data.membershipTiers.find((t) => t.id === id)?.name ?? id;
+/** Small public lists the website caches in this tab; dropped after admin edits so the site shows them. */
+const PUBLIC_CACHE: Record<string, string[]> = {
+  events: [],
+  articles: [],
+  resources: [],
+  albums: [],
+  officers: ['officers'],
+  affiliates: ['affiliates'],
+  members: ['member-facets'],
+};
 
-/* ── Auth (mock) ─────────────────────────────────────── */
+/** Rows per batch in admin tables (at most 10 per request); the next batch loads as the table is scrolled. */
+export const ADMIN_BATCH = 10;
+type Signal = AbortSignal | undefined;
 
-export const getDemoAdmin = (): AdminUser => data.demoAdmin;
+/* ── Auth ────────────────────────────────────────────── */
 
 export const adminLogin = async (email: string, password: string): Promise<AdminUser> => {
-  if (email.trim().toLowerCase() !== data.demoAdmin.email || password.length < 4) {
-    await delay(null, 500);
-    throw new Error('Incorrect email or password.');
-  }
-  return delay(data.demoAdmin, 500);
+  const { token, user } = await request<{ token: string; user: AdminUser }>('/auth/admin/login', { method: 'POST', body: { email, password }, auth: 'none' });
+  setToken('admin', token);
+  return user;
 };
 
-/* ── Lookups across the copies of a record ───────────────
- * A payment or ticket lives in the registration list and, for members, in
- * their portal account too. Every change is applied to all copies.
- */
-const paymentCopies = (id: string): PaymentRecord[] => [
-  ...db.accounts.flatMap((a) => a.payments.filter((p) => p.id === id)),
-  ...db.registrations.flatMap((r) => (r.payment?.id === id ? [r.payment] : [])),
-];
+export const adminLogout = () => setToken('admin', null);
 
-const ticketCopies = (id: string): Ticket[] => [
-  ...db.registrations.flatMap((r) => r.tickets.filter((t) => t.id === id)),
-  ...db.accounts.flatMap((a) => a.registrations.flatMap((r) => r.tickets.filter((t) => t.id === id))),
-];
-
-const allPayments = (): AdminPayment[] => {
-  const seen = new Map<string, AdminPayment>();
-  const add = (p: PaymentRecord, accountName: string | null) => {
-    if (seen.has(p.id)) return;
-    const ctx = p.context;
-    const eventTitle = ctx?.kind === 'event' ? (db.events.find((e) => e.id === ctx.eventId)?.title ?? null) : null;
-    const accId = ctx?.accountId ?? null;
-    const name = accountName ?? (accId ? (db.accounts.find((a) => a.id === accId)?.businessName ?? null) : null);
-    seen.set(p.id, { ...p, accountName: name, eventTitle });
-  };
-  db.accounts.forEach((a) => a.payments.forEach((p) => add(p, a.businessName)));
-  db.registrations.forEach((r) => r.payment && add(r.payment, null));
-  return [...seen.values()].sort((a, b) => b.date.localeCompare(a.date));
-};
-
-const attendeesFor = (eventId: string): AdminAttendee[] => {
-  const seen = new Map<string, AdminAttendee>();
-  db.registrations
-    .filter((r) => r.eventId === eventId)
-    .forEach((r) =>
-      r.tickets.forEach((t) => {
-        if (seen.has(t.id)) return;
-        seen.set(t.id, {
-          ...t,
-          registrationRef: r.reference,
-          buyer: `${r.registrant.firstName} ${r.registrant.lastName}`,
-          buyerEmail: r.registrant.email,
-          paid: !r.payment || r.payment.status === 'PAID',
-        });
-      }),
-    );
-  // Portal registrations made before the shared list existed.
-  db.accounts.forEach((a) =>
-    a.registrations
-      .filter((r) => r.eventId === eventId)
-      .forEach((r) =>
-        r.tickets.forEach((t) => {
-          if (seen.has(t.id)) return;
-          seen.set(t.id, {
-            ...t,
-            registrationRef: '—',
-            buyer: `${a.person.firstName} ${a.person.lastName}`,
-            buyerEmail: a.person.email,
-            paid: t.status !== 'PENDING_PAYMENT',
-          });
-        }),
-      ),
-  );
-  return [...seen.values()];
-};
+/** Who the stored admin token belongs to (throws when it has expired). */
+export const fetchCurrentAdmin = async (): Promise<AdminUser> => (await request<{ role: string; user: AdminUser }>('/auth/me', admin)).user;
 
 /* ── Dashboard ───────────────────────────────────────── */
 
-export const fetchAdminDashboard = async (): Promise<AdminDashboard> => {
-  const payments = allPayments();
-  const month = today().slice(0, 7);
-  const upcoming = db.events.filter((e) => e.status === 'upcoming');
-  return delay(
-    {
-      pendingApplications: db.applications.filter((a) => a.status === 'PENDING_REVIEW').length,
-      paymentsToVerify: payments.filter((p) => p.status === 'PENDING_VERIFICATION').length,
-      orsToIssue: payments.filter((p) => p.status === 'PAID' && !p.orIssued).length,
-      activeMembers: db.members.length,
-      expiringSoon: db.accounts.filter((a) => a.status === 'ACTIVE' && (daysUntil(a.expiresOn) ?? 99) <= 30).length,
-      upcomingEvents: upcoming.length,
-      ticketsSold: upcoming.reduce((s, e) => s + attendeesFor(e.id).length, 0),
-      collectedThisMonth: payments.filter((p) => p.status === 'PAID' && p.date.startsWith(month)).reduce((s, p) => s + p.total, 0),
-      activity: [...db.activity].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12),
-    },
-    300,
-  );
-};
+/** Everything the dashboard shows, computed by the API (counts and a few names, not whole lists). */
+export const fetchAdminDashboard = (signal?: Signal) => request<AdminDashboard>('/admin/dashboard', { ...admin, signal });
 
-/** Counts for the sidebar badges (synchronous, cheap). */
-export const getAdminCounts = () => ({
-  applications: db.applications.filter((a) => a.status === 'PENDING_REVIEW').length,
-  payments: allPayments().filter((p) => p.status === 'PENDING_VERIFICATION' || (p.status === 'PAID' && !p.orIssued)).length,
-});
+/** Counts for the sidebar badges. */
+export const fetchAdminCounts = () => request<{ applications: number; payments: number; emailChanges?: number }>('/admin/counts', admin);
 
 /* ── Applications ────────────────────────────────────── */
 
-export const fetchApplications = async (): Promise<MembershipApplication[]> =>
-  delay([...db.applications].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)), 300);
+export type ApplicationStatusFilter = 'PENDING_REVIEW' | 'APPROVED_FOR_PAYMENT' | 'ACTIVE' | 'REJECTED' | 'all';
 
+export const fetchApplicationsPage = (status: ApplicationStatusFilter, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<MembershipApplication>> =>
+  fetchPage<MembershipApplication>('/admin/applications', cursor, { ...admin, query: { status: status === 'all' ? undefined : status, q: q || undefined }, limit: ADMIN_BATCH, signal });
+
+/** How many applications are in each status (the tabs), with the search applied. */
+export const fetchApplicationCounts = (q: string, signal?: Signal) =>
+  request<Record<string, number>>('/admin/applications/counts', { ...admin, query: { q: q || undefined }, signal });
+
+export const fetchApplication = (id: string, signal?: Signal) => request<MembershipApplication>(`/admin/applications/${id}`, { ...admin, signal });
+
+/** A short-lived link to one uploaded document. */
+export const getDocumentUrl = async (applicationId: string, documentId: string) =>
+  (await request<{ url: string }>(`/admin/applications/${applicationId}/documents/${documentId}`, admin)).url;
+
+/** Returns the payment link as a site path, e.g. /pay/abc123. */
 export const approveApplication = async (id: string, note: string): Promise<{ application: MembershipApplication; paymentLink: string }> => {
-  const app = db.applications.find((a) => a.id === id);
-  if (!app) throw new Error('Application not found');
-  const token = `pay-${code(8).toLowerCase()}`;
-  app.status = 'APPROVED_FOR_PAYMENT';
-  app.paymentToken = token;
-  app.reviewNote = note.trim() || null;
-  app.reviewedAt = new Date().toISOString();
-  let acc = app.accountId ? db.accounts.find((a) => a.id === app.accountId) : undefined;
-  if (!acc) {
-    acc = {
-      id: `acc-${code(6).toLowerCase()}`,
-      person: app.applicant,
-      memberId: null,
-      businessName: app.businessName,
-      memberSlug: null,
-      tierId: app.tierId,
-      status: 'APPROVED_FOR_PAYMENT',
-      memberSince: null,
-      expiresOn: null,
-      applicationRef: app.reference,
-      paymentToken: token,
-      registrations: [],
-      payments: [],
-    } satisfies MemberAccount;
-    db.accounts.push(acc);
-    app.accountId = acc.id;
-  }
-  acc.status = 'APPROVED_FOR_PAYMENT';
-  acc.paymentToken = token;
-  logActivity('application', `${app.businessName} approved — payment link sent to ${app.applicant.email}.`);
-  saveDb();
-  return delay({ application: app, paymentLink: `/pay/${token}` }, 500);
+  const res = await request<{ application: MembershipApplication; paymentLink: string }>(`/admin/applications/${id}/approve`, { ...admin, method: 'POST', body: { note } });
+  const path = (() => {
+    try {
+      return new URL(res.paymentLink).pathname;
+    } catch {
+      return res.paymentLink;
+    }
+  })();
+  return { application: res.application, paymentLink: path };
 };
 
-export const rejectApplication = async (id: string, reason: string): Promise<MembershipApplication> => {
-  const app = db.applications.find((a) => a.id === id);
-  if (!app) throw new Error('Application not found');
-  if (reason.trim().length < 5) throw new Error('Give the applicant a reason.');
-  app.status = 'REJECTED';
-  app.paymentToken = null;
-  app.reviewNote = reason.trim();
-  app.reviewedAt = new Date().toISOString();
-  const acc = app.accountId ? db.accounts.find((a) => a.id === app.accountId) : undefined;
-  if (acc) {
-    acc.status = 'REJECTED';
-    acc.paymentToken = null;
-  }
-  logActivity('application', `${app.businessName}’s application was not approved.`);
-  saveDb();
-  return delay(app, 500);
-};
+export const rejectApplication = (id: string, reason: string) =>
+  request<MembershipApplication>(`/admin/applications/${id}/reject`, { ...admin, method: 'POST', body: { reason } });
 
 /* ── Payments & Official Receipts ────────────────────── */
 
-export const fetchAllPayments = async (): Promise<AdminPayment[]> => delay(allPayments(), 300);
+export type PaymentTabFilter = 'all' | 'or';
+const paymentQuery = (tab: PaymentTabFilter, q: string) => ({
+  hasOr: tab === 'or' ? 'true' : undefined,
+  q: q || undefined,
+});
 
-export const verifyPayment = async (id: string): Promise<void> => {
-  const copies = paymentCopies(id);
-  const p = copies[0];
-  if (!p) throw new Error('Payment not found');
-  if (p.status !== 'PENDING_VERIFICATION') throw new Error('This payment is not waiting for verification.');
-  copies.forEach((c) => {
-    c.status = 'PAID';
-    c.rejectReason = null;
-  });
-  const ctx = p.context;
-  if (ctx?.kind === 'dues') {
-    const acc = db.accounts.find((a) => a.id === ctx.accountId);
-    if (acc) applyDuesToAccount(acc);
-    logActivity('payment', `Deposit verified: ${acc?.businessName ?? p.billing.businessName} — annual dues.`);
-  } else if (ctx?.kind === 'event') {
-    const reg = db.registrations.find((r) => r.reference === ctx.registrationRef);
-    reg?.tickets.forEach((t) => ticketCopies(t.id).forEach((c) => c.status === 'PENDING_PAYMENT' && (c.status = 'VALID')));
-    logActivity('payment', `Deposit verified: ${p.payer.firstName} ${p.payer.lastName} — ${p.description}. Tickets are now valid.`);
-  }
-  saveDb();
-  await delay(null, 500);
-};
+export const fetchPaymentsPage = (tab: PaymentTabFilter, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<AdminPayment>> =>
+  fetchPage<AdminPayment>('/admin/payments', cursor, { ...admin, query: paymentQuery(tab, q), limit: ADMIN_BATCH, signal });
 
-export const rejectPayment = async (id: string, reason: string): Promise<void> => {
-  const copies = paymentCopies(id);
-  if (!copies[0]) throw new Error('Payment not found');
-  if (reason.trim().length < 5) throw new Error('Say why the deposit could not be matched.');
-  copies.forEach((c) => {
-    c.status = 'FAILED';
-    c.rejectReason = reason.trim();
-  });
-  logActivity('payment', `Deposit not matched: ${copies[0].payer.firstName} ${copies[0].payer.lastName} — ${copies[0].description}.`);
-  saveDb();
-  await delay(null, 500);
-};
+/** Count and amount for each tab, with the search applied. */
+export const fetchPaymentSummary = (q: string, signal?: Signal) =>
+  request<Record<PaymentTabFilter, { count: number; total: number }>>('/admin/payments/summary', { ...admin, query: { q: q || undefined }, signal });
+
+/** Every payment in a tab, only for the CSV export, when the button is pressed. */
+export const fetchAllPayments = (tab: PaymentTabFilter, q: string) => fetchAll<AdminPayment>('/admin/payments', { ...admin, query: paymentQuery(tab, q) });
 
 export const issueOfficialReceipt = async (id: string, orNumber: string): Promise<void> => {
-  const copies = paymentCopies(id);
-  if (!copies[0]) throw new Error('Payment not found');
-  if (copies[0].status !== 'PAID') throw new Error('Only paid payments get an Official Receipt.');
-  const or = orNumber.trim();
-  if (or.length < 3) throw new Error('Enter the OR number from the booklet.');
-  if (allPayments().some((p) => p.id !== id && p.orNumber?.toLowerCase() === or.toLowerCase())) throw new Error('That OR number is already used.');
-  copies.forEach((c) => {
-    c.orIssued = true;
-    c.orNumber = or;
-  });
-  logActivity('payment', `OR ${or} issued to ${copies[0].billing.businessName || `${copies[0].payer.firstName} ${copies[0].payer.lastName}`}.`);
-  saveDb();
-  await delay(null, 400);
+  await request(`/admin/payments/${id}/official-receipt`, { ...admin, method: 'POST', body: { orNumber: orNumber.trim() } });
 };
 
 /* ── Members ─────────────────────────────────────────── */
 
-export const fetchAdminMembers = async (): Promise<AdminMemberRow[]> => {
-  const rows: AdminMemberRow[] = db.members.map((m) => ({ key: m.id, member: m, account: db.accounts.find((a) => a.memberSlug === m.slug) ?? null }));
-  db.accounts
-    .filter((a) => !a.memberSlug && (a.status === 'ACTIVE' || a.status === 'EXPIRED'))
-    .forEach((a) => rows.push({ key: a.id, member: null, account: a }));
-  return delay(rows.sort((a, b) => (a.member?.businessName ?? a.account!.businessName).localeCompare(b.member?.businessName ?? b.account!.businessName)), 300);
+/** The member roster: one bounded list, loaded when the Members screen opens. */
+export type MemberRosterFilter = 'all' | 'due' | 'expired' | 'unlisted' | 'featured';
+const rosterQuery = (filter: MemberRosterFilter, q: string) => ({ filter, q: q || undefined });
+
+/** One batch of the roster for a tab and search; `meta.counts` holds every tab's count. */
+export const fetchAdminMembersPage = (filter: MemberRosterFilter, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<AdminMemberRow>> =>
+  fetchPage<AdminMemberRow>('/admin/members', cursor, { ...admin, query: rosterQuery(filter, q), limit: ADMIN_BATCH, signal });
+
+/** Every row of a tab and search, for the CSV export only. */
+export const fetchAllAdminMembers = (filter: MemberRosterFilter, q: string) => fetchAll<AdminMemberRow>('/admin/members', { ...admin, query: rosterQuery(filter, q) });
+
+/** `listingId` is the directory listing's id (row.member.id). */
+export const setMemberFeatured = async (listingId: string, featured: boolean): Promise<void> => {
+  await request(`/admin/members/${listingId}/featured`, { ...admin, method: 'PATCH', body: { featured } });
+  invalidateCache(...PUBLIC_CACHE.members!);
 };
 
-export const setMemberFeatured = async (slug: string, featured: boolean): Promise<void> => {
-  const m = db.members.find((x) => x.slug === slug);
-  if (!m) throw new Error('Listing not found');
-  m.featured = featured;
-  logActivity('member', `${m.businessName} ${featured ? 'featured on' : 'removed from'} the home page.`);
-  saveDb();
-  invalidateCache('members');
-  await delay(null, 300);
-};
+export const sendRenewalReminder = async (accountId: string): Promise<string> =>
+  (await request<{ sentTo: string }>(`/admin/accounts/${accountId}/renewal-reminder`, { ...admin, method: 'POST' })).sentTo;
 
-export const sendRenewalReminder = async (accountId: string): Promise<string> => {
-  const acc = db.accounts.find((a) => a.id === accountId);
-  if (!acc) throw new Error('Account not found');
-  logActivity('member', `Renewal reminder sent to ${acc.businessName} (${acc.person.email}).`);
-  saveDb();
-  return delay(acc.person.email, 400);
-};
-
-/** Publish a directory listing for a newly active member. */
+/** Publish a directory listing for an active member. */
 export const createDirectoryListing = async (accountId: string): Promise<Member> => {
-  const acc = db.accounts.find((a) => a.id === accountId);
-  if (!acc) throw new Error('Account not found');
-  let slug = slugify(acc.businessName);
-  if (db.members.some((m) => m.slug === slug)) slug = `${slug}-${code(3).toLowerCase()}`;
-  const member: Member = {
-    id: `mb-${code(5).toLowerCase()}`,
-    slug,
-    businessName: acc.businessName,
-    industry: 'Services',
-    businessType: 'B2B & B2C',
-    barangay: 'Marikina City',
-    address: '',
-    memberSince: acc.memberSince ?? new Date().getFullYear(),
-    tagline: tierName(acc.tierId),
-    description: `${acc.businessName} is a member of PCCI New Marikina. The member can complete this listing from the Member Portal.`,
-    products: [],
-    phone: acc.person.contactNumber,
-    email: acc.person.email,
-    website: null,
-    facebook: null,
-    logoUrl: null,
-    perk: null,
-    featured: false,
-    isPlaceholder: false,
-  };
-  db.members.push(member);
-  acc.memberSlug = slug;
-  logActivity('member', `${acc.businessName} listed in the members directory.`);
-  saveDb();
-  invalidateCache('members');
-  return delay(member, 400);
+  const m = await request<Member>(`/admin/accounts/${accountId}/listing`, { ...admin, method: 'POST' });
+  invalidateCache(...PUBLIC_CACHE.members!);
+  return m;
 };
 
-/* ── Events, attendees, check-in ─────────────────────── */
+/* ── Events, RSVPs, attendees, check-in ──────────────── */
 
-export const fetchAdminEvents = async (): Promise<AdminEventSummary[]> =>
-  delay(
-    db.events.map((event) => {
-      const att = attendeesFor(event.id);
-      const collected = allPayments()
-        .filter((p) => p.status === 'PAID' && p.context?.kind === 'event' && p.context.eventId === event.id)
-        .reduce((s, p) => s + p.total, 0);
-      return { event, ticketsSold: att.length, checkedIn: att.filter((t) => t.status === 'USED').length, collected };
-    }),
-    300,
-  );
+export type EventAudienceFilter = EventVisibility | 'all';
+const audience = (v: EventAudienceFilter) => (v === 'all' ? undefined : v);
 
-export const fetchEventAttendees = async (eventId: string): Promise<AdminAttendee[]> =>
-  delay(attendeesFor(eventId).sort((a, b) => a.attendeeName.localeCompare(b.attendeeName)), 250);
+/** One batch of a tab (Upcoming, Drafts, Past, Cancelled, Archived), with ticket and RSVP figures. */
+export const fetchAdminEventsPage = (phase: EventPhase, visibility: EventAudienceFilter, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<AdminEventSummary>> =>
+  fetchPage<AdminEventSummary>('/admin/events', cursor, { ...admin, query: { phase, visibility: audience(visibility), q: q || undefined }, limit: ADMIN_BATCH, signal });
 
-export const checkInTicket = async (eventId: string, rawCode: string): Promise<CheckInResult> => {
-  // QR codes on e-tickets hold the ticket code (possibly inside a URL or JSON).
-  const match = rawCode.toUpperCase().match(/EV-[A-Z0-9]+-[A-Z0-9]+/);
-  const ticketCode = match ? match[0] : rawCode.trim().toUpperCase();
-  const t = attendeesFor(eventId).find((a) => a.code.toUpperCase() === ticketCode);
-  if (!t) return delay({ ok: false, message: `No ticket ${ticketCode || ''} for this event.`.replace('  ', ' '), ticket: null }, 250);
-  if (t.status === 'USED') return delay({ ok: false, message: `${t.attendeeName} is already checked in.`, ticket: t }, 250);
-  if (t.status === 'PENDING_PAYMENT') return delay({ ok: false, message: `${t.attendeeName}’s payment is not verified yet.`, ticket: t }, 250);
-  ticketCopies(t.id).forEach((c) => (c.status = 'USED'));
-  db.accounts.forEach((a) => a.registrations.forEach((r) => r.tickets.some((x) => x.id === t.id) && (r.attended = true)));
-  saveDb();
-  return delay({ ok: true, message: `${t.attendeeName} checked in.`, ticket: { ...t, status: 'USED' } }, 250);
-};
+/** How many events each tab holds, with the search and audience applied. */
+export const fetchAdminEventCounts = (visibility: EventAudienceFilter, q: string, signal?: Signal) =>
+  request<Record<EventPhase, number>>('/admin/events/counts', { ...admin, query: { visibility: audience(visibility), q: q || undefined }, signal });
+
+/** One event with its figures: sales, revenue, capacity, attendance, RSVPs. */
+export const fetchAdminEventSummary = (id: string, signal?: Signal) => request<AdminEventDetail>(`/admin/events/${id}/summary`, { ...admin, signal });
+
+/** One event, for the editor. */
+export const fetchAdminEvent = (id: string, signal?: Signal) => request<ChamberEvent>(`/admin/events/${id}`, { ...admin, signal });
+
+/** One batch of an event's attendees (search by name, email or ticket code). */
+export const fetchAttendeesPage = (eventId: string, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<AdminAttendee>> =>
+  fetchPage<AdminAttendee>(`/admin/events/${eventId}/attendees`, cursor, { ...admin, query: { q: q || undefined }, limit: ADMIN_BATCH, signal });
+
+/** Every attendee, for the CSV export only. */
+export const fetchAllAttendees = (eventId: string) => fetchAll<AdminAttendee>(`/admin/events/${eventId}/attendees`, admin);
+
+export type RsvpFilter = 'attending' | 'declined' | 'pending';
+
+/** One batch of a members-only event's RSVPs: attending, not attending, or no reply yet. */
+export const fetchRsvpsPage = (eventId: string, response: RsvpFilter, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<AdminRsvpEntry>> =>
+  fetchPage<AdminRsvpEntry>(`/admin/events/${eventId}/rsvps`, cursor, { ...admin, query: { response, q: q || undefined }, limit: ADMIN_BATCH, signal });
+
+/** Every RSVP in one list, for the CSV export only. */
+export const fetchAllRsvps = (eventId: string, response: RsvpFilter) => fetchAll<AdminRsvpEntry>(`/admin/events/${eventId}/rsvps`, { ...admin, query: { response } });
+
+/** Email every active member who hasn't answered yet. */
+export const sendRsvpReminders = async (eventId: string): Promise<number> =>
+  (await request<{ sent: number }>(`/admin/events/${eventId}/rsvp-reminders`, { ...admin, method: 'POST' })).sent;
+
+/** Answers with ok:false (not an error) for unknown, used, cancelled or unpaid tickets. */
+export const checkInTicket = (eventId: string, rawCode: string) =>
+  request<CheckInResult>(`/admin/events/${eventId}/check-ins`, { ...admin, method: 'POST', body: { code: rawCode } });
 
 export const undoCheckIn = async (ticketId: string): Promise<void> => {
-  ticketCopies(ticketId).forEach((c) => c.status === 'USED' && (c.status = 'VALID'));
-  db.accounts.forEach((a) =>
-    a.registrations.forEach((r) => r.tickets.some((x) => x.id === ticketId) && (r.attended = r.tickets.some((x) => x.status === 'USED'))),
-  );
-  saveDb();
-  await delay(null, 200);
+  await request(`/admin/tickets/${ticketId}/check-in`, { ...admin, method: 'DELETE' });
 };
 
+/** Fix the name or email on a ticket. */
+export const correctTicket = async (ticketId: string, attendeeName: string, attendeeEmail: string): Promise<void> => {
+  await request(`/admin/tickets/${ticketId}`, { ...admin, method: 'PATCH', body: { attendeeName: attendeeName.trim(), attendeeEmail: attendeeEmail.trim() } });
+};
+
+/** Cancel one ticket; its seat goes back on sale. */
+export const cancelTicket = async (ticketId: string): Promise<void> => {
+  await request(`/admin/tickets/${ticketId}/cancel`, { ...admin, method: 'POST' });
+  invalidateCache(...PUBLIC_CACHE.events!);
+};
+
+/** The fields the API accepts for an event. */
+const eventBody = (e: ChamberEvent) => ({
+  slug: e.slug || '',
+  title: e.title,
+  subtitle: e.subtitle ?? null,
+  status: e.status,
+  date: e.date,
+  dateLabel: e.dateLabel,
+  timeLabel: e.timeLabel ?? null,
+  venue: e.venue,
+  address: e.address ?? null,
+  description: e.description,
+  speakers: e.speakers,
+  agenda: e.agenda,
+  memberRate: e.memberRate,
+  guestRate: e.guestRate,
+  capacity: e.capacity,
+  slotsRemaining: e.slotsRemaining,
+  allowGroup: e.allowGroup,
+  posterUrl: e.posterUrl ?? null,
+  photoUrl: e.photoUrl ?? null,
+  partners: e.partners ?? [],
+  tags: e.tags,
+  highlight: e.highlight ?? null,
+  isPlaceholder: e.isPlaceholder,
+  visibility: e.visibility,
+  isDraft: e.isDraft,
+  rsvpDeadline: e.visibility === 'members' ? e.rsvpDeadline : null,
+  guidelines: e.guidelines,
+  photos: e.photos,
+});
+
+/** Create (no id) or update an event. */
 export const saveEvent = async (event: ChamberEvent): Promise<ChamberEvent> => {
-  const ev: ChamberEvent = { ...event, id: event.id || `ev-${code(6).toLowerCase()}`, slug: event.slug || slugify(event.title) };
-  if (db.events.some((e) => e.slug === ev.slug && e.id !== ev.id)) ev.slug = `${ev.slug}-${code(3).toLowerCase()}`;
-  const i = db.events.findIndex((e) => e.id === ev.id);
-  if (i >= 0) db.events[i] = ev;
-  else db.events.unshift(ev);
-  logActivity('event', `${i >= 0 ? 'Updated' : 'Created'} event “${ev.title}”.`);
-  saveDb();
-  invalidateCache('events');
-  return delay(ev, 400);
+  const saved = event.id
+    ? await request<ChamberEvent>(`/admin/events/${event.id}`, { ...admin, method: 'PUT', body: eventBody(event) })
+    : await request<ChamberEvent>('/admin/events', { ...admin, method: 'POST', body: eventBody(event) });
+  invalidateCache(...PUBLIC_CACHE.events!);
+  return saved;
 };
 
 export const deleteEvent = async (id: string): Promise<void> => {
-  if (attendeesFor(id).length) throw new Error('This event has tickets. Mark it past instead of deleting it.');
-  const ev = db.events.find((e) => e.id === id);
-  db.events = db.events.filter((e) => e.id !== id);
-  if (ev) logActivity('event', `Deleted event “${ev.title}”.`);
-  saveDb();
-  invalidateCache('events');
-  await delay(null, 300);
+  await request(`/admin/events/${id}`, { ...admin, method: 'DELETE' });
+  invalidateCache(...PUBLIC_CACHE.events!);
 };
+
+/** Lifecycle actions; each returns the updated event. */
+const eventAction = async (id: string, action: string, body?: unknown): Promise<ChamberEvent> => {
+  const e = await request<ChamberEvent>(`/admin/events/${id}/${action}`, { ...admin, method: 'POST', body });
+  invalidateCache(...PUBLIC_CACHE.events!);
+  return e;
+};
+export const publishEvent = (id: string) => eventAction(id, 'publish');
+export const setEventSalesPaused = (id: string, paused: boolean) => eventAction(id, 'sales', { paused });
+export const completeEvent = (id: string) => eventAction(id, 'complete');
+export const setEventArchived = (id: string, archived: boolean) => eventAction(id, 'archive', { archived });
+export const cancelEvent = (id: string, reason: string) => eventAction(id, 'cancel', { reason: reason.trim() });
+/** A new draft with the same details. */
+export const duplicateEvent = (id: string) => eventAction(id, 'duplicate');
 
 /* ── Content ─────────────────────────────────────────── */
 
@@ -392,42 +279,86 @@ interface ContentMap {
   officers: Officer;
   affiliates: Affiliate;
 }
-const keyOf = <K extends ContentKind>(kind: K, item: ContentMap[K]): string =>
-  kind === 'articles' ? (item as Article).slug : (item as Exclude<ContentMap[K], Article>).id;
-const titleOf = (item: Article | Resource | Album | Officer | Affiliate) => ('title' in item ? item.title : item.name);
-const LABEL: Record<ContentKind, string> = { articles: 'article', resources: 'resource', albums: 'album', officers: 'officer', affiliates: 'affiliate' };
 
-/** Create or update one content item. `originalKey` is the item's key before editing ('' for new). */
+/** One batch of a content section, with an optional search. */
+export const fetchContentPage = <K extends ContentKind>(kind: K, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<ContentMap[K]>> =>
+  fetchPage<ContentMap[K]>(`/admin/content/${kind}`, cursor, { ...admin, query: { q: q || undefined }, limit: ADMIN_BATCH, signal });
+
+/** One item, for the editor. */
+export const fetchContentItem = <K extends ContentKind>(kind: K, id: string, signal?: Signal) =>
+  request<ContentMap[K]>(`/admin/content/${kind}/${id}`, { ...admin, signal });
+
+/** How many items each section has (the Manage content hub). */
+export const fetchContentCounts = (signal?: Signal) => request<Record<string, number>>('/admin/content/counts', { ...admin, signal });
+
+/** Create or update one item. `originalKey` is the item's id ('' for new). */
 export const saveContent = async <K extends ContentKind>(kind: K, item: ContentMap[K], originalKey: string): Promise<ContentMap[K]> => {
-  const list = db[kind] as ContentMap[K][];
-  const next = structuredClone(item);
-  if (kind === 'articles') {
-    const a = next as Article;
-    a.slug = a.slug || slugify(a.title);
-    if (list.some((x) => keyOf(kind, x) === a.slug && a.slug !== originalKey)) a.slug = `${a.slug}-${code(3).toLowerCase()}`;
-  } else {
-    const n = next as Exclude<ContentMap[K], Article>;
-    n.id = n.id || `${kind.slice(0, 3)}-${code(6).toLowerCase()}`;
-  }
-  const i = originalKey ? list.findIndex((x) => keyOf(kind, x) === originalKey) : -1;
-  if (i >= 0) list[i] = next;
-  else list.unshift(next);
-  logActivity('content', `${i >= 0 ? 'Updated' : 'Added'} ${LABEL[kind]} “${titleOf(next)}”.`);
-  saveDb();
-  invalidateCache(kind);
-  return delay(next, 400);
+  const saved = originalKey
+    ? await request<ContentMap[K]>(`/admin/content/${kind}/${originalKey}`, { ...admin, method: 'PUT', body: item })
+    : await request<ContentMap[K]>(`/admin/content/${kind}`, { ...admin, method: 'POST', body: item });
+  invalidateCache(...(PUBLIC_CACHE[kind] ?? []));
+  return saved;
 };
 
 export const deleteContent = async (kind: ContentKind, key: string): Promise<void> => {
-  const list = db[kind] as ContentMap[ContentKind][];
-  const item = list.find((x) => keyOf(kind, x) === key);
-  (db[kind] as ContentMap[ContentKind][]) = list.filter((x) => keyOf(kind, x) !== key);
-  if (item) logActivity('content', `Deleted ${LABEL[kind]} “${titleOf(item)}”.`);
-  saveDb();
-  invalidateCache(kind);
-  await delay(null, 300);
+  await request(`/admin/content/${kind}/${key}`, { ...admin, method: 'DELETE' });
+  invalidateCache(...(PUBLIC_CACHE[kind] ?? []));
 };
 
-export const fetchContent = async <K extends ContentKind>(kind: K): Promise<ContentMap[K][]> => delay(db[kind] as ContentMap[K][], 250);
+/** Upload (or replace) the file behind a resource. */
+export const uploadResourceFile = async (resourceId: string, file: File): Promise<Resource> => {
+  const r = await request<Resource>(`/admin/content/resources/${resourceId}/file`, { ...admin, method: 'POST', body: formData({}, { file }) });
+  invalidateCache(...PUBLIC_CACHE.resources!);
+  return r;
+};
+
+/**
+ * How an uploaded image is used. The server resizes it to the width for that
+ * use (hero 2560px, content 1600px, thumbnail 800px), converts to sRGB,
+ * strips EXIF/GPS, saves JPEG at about 82% (PNG when it has transparency)
+ * and names the file from `name` (lowercase-hyphenated, for SEO).
+ */
+export type ImageRole = 'hero' | 'content' | 'thumb';
+export type ImageFolder = 'news' | 'gallery' | 'events' | 'officers' | 'affiliates' | 'logos' | 'misc';
+
+export interface UploadedImage {
+  url: string;
+  fileName: string;
+  /** Bytes after processing, and of the file as chosen. */
+  size: number;
+  originalSize: number;
+  width: number;
+  height: number;
+  format: 'JPEG' | 'PNG';
+}
+
+/** Upload a website image (cover, photo) to storage (Cloudflare R2 when set up). */
+export const uploadImage = (file: File, opts: { role: ImageRole; folder: ImageFolder; name?: string }): Promise<UploadedImage> =>
+  request<UploadedImage>('/admin/uploads/images', {
+    ...admin,
+    method: 'POST',
+    body: formData({ role: opts.role, folder: opts.folder, name: opts.name?.trim() || undefined }, { image: file }),
+  });
+
+/** Categories (resources) or types (affiliates) in use, for the pickers. */
+export const fetchAdminCategories = (kind: 'resources' | 'affiliates') => request<string[]>(`/content-categories/${kind}`, admin);
+
+/* ── Email changes (members asking to change their login email) ── */
+
+export const fetchEmailChangesPage = (status: EmailChangeStatus, q: string, cursor: string | null, signal?: Signal) =>
+  fetchPage<EmailChangeRequest>('/admin/email-changes', cursor, { ...admin, query: { status, q: q || undefined }, limit: ADMIN_BATCH, signal });
+
+export const approveEmailChange = (id: string) => request<EmailChangeRequest>(`/admin/email-changes/${id}/approve`, { ...admin, method: 'POST' });
+
+export const rejectEmailChange = (id: string, reason: string) =>
+  request<EmailChangeRequest>(`/admin/email-changes/${id}/reject`, { ...admin, method: 'POST', body: { reason: reason.trim() } });
 
 export type { ContentKind, ContentMap };
+
+/* ── Search across all website content ───────────────── */
+
+/** Any keyword, anywhere in the website's content (accent-insensitive; every word must match). */
+export const searchContent = async (query: string, signal?: Signal): Promise<ContentSearchHit[]> => {
+  if (!query.trim()) return [];
+  return request<ContentSearchHit[]>('/admin/search', { ...admin, query: { q: query.trim(), limit: ADMIN_BATCH }, signal });
+};

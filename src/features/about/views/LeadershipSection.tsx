@@ -1,15 +1,19 @@
 import type { Officer } from '../../../shared/models/types';
+import type { InfiniteList } from '../../../shared/hooks/useInfiniteList';
 import { SectionHeading } from '../../../shared/components/SectionHeading';
 import { Notice } from '../../../shared/components/Notice';
 import { Reveal } from '../../../shared/components/Reveal';
+import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
+import { seatIsPending } from '../viewModels/useAboutViewModel';
 
 /**
- * One seat on the roster. While names are pending, the position is the
- * headline; once the Secretariat supplies names, the person leads.
+ * One seat on the roster. While the name is pending, the position is the
+ * headline; once the Secretariat enters a name, the person leads. (Whatever
+ * the Secretariat edits, title or name, shows here right away.)
  */
 const Seat = ({ o }: { o: Officer }) => (
   <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line py-5">
-    {o.isPlaceholder ? (
+    {seatIsPending(o) ? (
       <>
         <span className="font-display text-2xl leading-tight font-bold text-night sm:text-[28px]">{o.position}</span>
         <span className="text-sm text-slate italic">Name to be announced</span>
@@ -18,7 +22,7 @@ const Seat = ({ o }: { o: Officer }) => (
       <>
         <span>
           <span className="block font-display text-2xl leading-tight font-bold text-night sm:text-[28px]">{o.name}</span>
-          <span className="block text-sm text-slate">{o.company}</span>
+          {o.company && <span className="block text-sm text-slate">{o.company}</span>}
         </span>
         <span className="text-sm font-semibold text-cobalt">{o.position}</span>
       </>
@@ -26,10 +30,16 @@ const Seat = ({ o }: { o: Officer }) => (
   </li>
 );
 
-/** Board of Directors & Officers as a printed roster — positions lead until names are confirmed. */
-export const LeadershipSection = ({ officers, directors, isPlaceholder }: { officers: Officer[]; directors: Officer[]; isPlaceholder: boolean }) => {
-  const pendingDirectors = directors.filter((d) => d.isPlaceholder);
-  const namedDirectors = directors.filter((d) => !d.isPlaceholder);
+const SeatSkeleton = () => (
+  <li className="border-t border-line py-5" aria-hidden>
+    <span className="block h-7 w-2/3 animate-pulse rounded bg-line/70" />
+  </li>
+);
+
+/** Board of Directors & Officers as a printed roster; positions lead until names are confirmed. */
+export const LeadershipSection = ({ officers, directors, isPlaceholder }: { officers: InfiniteList<Officer>; directors: InfiniteList<Officer>; isPlaceholder: boolean }) => {
+  const pendingDirectors = directors.items.filter(seatIsPending);
+  const namedDirectors = directors.items.filter((d) => !seatIsPending(d));
 
   return (
     <section id="leadership" className="scroll-mt-24 bg-surface py-20 sm:py-28" aria-labelledby="leadership-title">
@@ -49,27 +59,33 @@ export const LeadershipSection = ({ officers, directors, isPlaceholder }: { offi
           <Reveal>
             <h3 className="font-display text-lg font-bold text-cobalt">Officers</h3>
             <ul className="mt-3 border-b border-line">
-              {officers.map((o) => (
+              {officers.isLoading && [0, 1, 2].map((i) => <SeatSkeleton key={i} />)}
+              {officers.items.map((o) => (
                 <Seat key={o.id} o={o} />
               ))}
             </ul>
+            {officers.error && !officers.items.length && <p className="mt-3 text-sm text-slate">{officers.error}</p>}
+            <LoadMoreSentinel list={officers} />
           </Reveal>
 
           <Reveal delay={0.06} className="mt-12">
             <h3 className="font-display text-lg font-bold text-cobalt">Board of Directors</h3>
             <ul className="mt-3 border-b border-line">
+              {directors.isLoading && [0, 1, 2].map((i) => <SeatSkeleton key={i} />)}
               {namedDirectors.map((o) => (
                 <Seat key={o.id} o={o} />
               ))}
               {pendingDirectors.length > 0 && (
                 <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line py-5">
                   <span className="font-display text-2xl leading-tight font-bold text-night sm:text-[28px]">
-                    {pendingDirectors.length} director {pendingDirectors.length === 1 ? 'seat' : 'seats'}
+                    {pendingDirectors.length}{directors.hasMore ? '+' : ''} director {pendingDirectors.length === 1 ? 'seat' : 'seats'}
                   </span>
                   <span className="text-sm text-slate italic">Names to be announced</span>
                 </li>
               )}
             </ul>
+            {directors.error && !directors.items.length && <p className="mt-3 text-sm text-slate">{directors.error}</p>}
+            <LoadMoreSentinel list={directors} />
           </Reveal>
         </div>
       </div>

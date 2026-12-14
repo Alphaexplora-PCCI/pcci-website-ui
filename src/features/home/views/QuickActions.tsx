@@ -7,7 +7,7 @@ import { Reveal } from '../../../shared/components/Reveal';
 const ICONS = { join: UserPlus, events: CalendarCheck, directory: Search, renew: RefreshCw };
 
 /**
- * START HERE — the four main tasks as a numbered ledger instead of cards.
+ * START HERE, the four main tasks as a numbered ledger instead of cards.
  * Each row fills with cobalt from the left on hover; the icon sits beside
  * the title. The heading stays put on desktop while the rows scroll.
  */

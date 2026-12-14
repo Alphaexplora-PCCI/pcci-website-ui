@@ -30,7 +30,7 @@ export const daysUntil = (iso: string | null): number | null => {
 
 export const membershipStatusLabel: Record<MembershipStatus, string> = {
   PENDING_REVIEW: 'Under review',
-  APPROVED_FOR_PAYMENT: 'Approved — awaiting payment',
+  APPROVED_FOR_PAYMENT: 'Approved, awaiting payment',
   ACTIVE: 'Active',
   EXPIRED: 'Expired',
   REJECTED: 'Not approved',
@@ -38,7 +38,6 @@ export const membershipStatusLabel: Record<MembershipStatus, string> = {
 
 export const paymentStatusLabel: Record<PaymentStatus, string> = {
   PAID: 'Paid',
-  PENDING_VERIFICATION: 'Pending verification',
   FAILED: 'Failed',
 };
 
@@ -48,7 +47,7 @@ export const paymentMethodLabel: Record<PaymentMethodId, string> = {
   qrph: 'QR Ph',
   card: 'Credit / Debit card',
   bank: 'Online banking',
-  manual: 'Bank deposit / Check',
+  manual: 'Bank deposit (discontinued)',
 };
 
 export const eventRateLabel = (ev: Pick<ChamberEvent, 'memberRate' | 'guestRate'>): string =>
@@ -56,6 +55,10 @@ export const eventRateLabel = (ev: Pick<ChamberEvent, 'memberRate' | 'guestRate'
 
 export const formatDateTime = (iso: string): string =>
   new Date(iso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/** "Dec 14, 2026, 3:05 PM" (Manila time), for logs. */
+export const formatDateTimeFull = (iso: string): string =>
+  new Date(iso).toLocaleString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
 
 /** "today", "yesterday", "3 days ago", else a short date. */
 export const formatAgo = (iso: string): string => {

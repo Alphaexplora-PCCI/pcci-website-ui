@@ -3,25 +3,34 @@ import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
 import { useRegistrantForm } from '../../../shared/hooks/useRegistrantForm';
 import { useCheckout } from '../../../shared/hooks/useCheckout';
 import { useSession } from '../../../shared/hooks/useSession';
-import { fetchEventBySlug, fetchPaymentMethods, getBankAccount, registerForEvent } from '../../../shared/models/apiService';
-import type { Attendee, ChamberEvent, EventRegistration, LineItem, PaymentMethod, PaymentRecord } from '../../../shared/models/types';
+import { fetchEventBySlug, fetchPaymentMethods, isMemberEvent, registerForEvent, respondToEvent, type CheckoutInput, type EventLookup } from '../../../shared/models/apiService';
+import { errorMessage } from '../../../shared/models/http';
+import type { Attendee, EventRegistration, LineItem, MemberEventView, PaymentMethod } from '../../../shared/models/types';
 import { isEmail } from '../../../shared/utils/validation';
 
 export type RegistrationStep = 'tickets' | 'details' | 'payment' | 'done';
 
 /**
- * ViewModel for an event detail page and its registration flow:
- * ticket quantity (group registration) → attendee details → payment → QR e-tickets.
- * Member rates apply automatically for ACTIVE members.
+ * ViewModel for an event detail page.
+ * Public events: ticket quantity (group registration) → attendee details →
+ * payment → QR e-tickets; member rates apply automatically for ACTIVE members.
+ * Members-only events: visible to active members only, who RSVP Attending /
+ * Not attending; anyone else is asked to log in.
  */
 export const useEventDetailViewModel = (slug: string) => {
-  const { account, isActiveMember } = useSession();
-  const { data: event, isLoading } = useAsyncResource<ChamberEvent | null>(() => fetchEventBySlug(slug), null, 'Could not load event.', [slug]);
+  const { account, isActiveMember, refresh } = useSession();
+  // Reloads when someone logs in or out, so a members-only event opens right after login.
+  const { data: lookup, isLoading, error: loadError } = useAsyncResource<EventLookup | null>((signal) => fetchEventBySlug(slug, signal), null, 'Could not load event.', [slug, account?.id ?? null]);
+  const [answered, setAnswered] = useState<MemberEventView | null>(null);
+  const loaded = lookup?.kind === 'event' ? lookup.event : null;
+  // After an RSVP, show the event as returned by the API (venue revealed or hidden again).
+  const event = answered && loaded && answered.id === loaded.id ? answered : loaded;
+  const memberEvent = event && isMemberEvent(event) ? event : null;
+  const membersOnlyGate = lookup?.kind === 'membersOnly' ? lookup : null;
   const { data: paymentMethods } = useAsyncResource<PaymentMethod[]>(fetchPaymentMethods, []);
-  const bankAccount = getBankAccount();
 
   const form = useRegistrantForm(account?.person ?? null);
-  const checkout = useCheckout(account ? { businessName: account.businessName } : undefined);
+  const checkout = useCheckout();
 
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<RegistrationStep>('tickets');
@@ -38,10 +47,30 @@ export const useEventDetailViewModel = (slug: string) => {
   const total = unitPrice * quantity;
   const isSoldOut = event?.slotsRemaining === 0;
   const isPast = event?.status === 'past';
-  const canRegister = Boolean(event) && !isPast && !isSoldOut;
+  const isCancelled = Boolean(event?.cancelled);
+  const isPaused = Boolean(event?.salesPaused) && !isCancelled;
+  const canRegister = Boolean(event) && event?.visibility === 'public' && !isPast && !isSoldOut && !isCancelled && !isPaused;
+
+  /* ── RSVP (members-only events) ── */
+  const [rsvpBusy, setRsvpBusy] = useState<'attending' | 'declined' | null>(null);
+  const [rsvpError, setRsvpError] = useState<string | null>(null);
+  const respond = async (response: 'attending' | 'declined') => {
+    if (!memberEvent) return;
+    setRsvpBusy(response);
+    setRsvpError(null);
+    try {
+      setAnswered(await respondToEvent(memberEvent.id, response));
+      // The portal's tickets list changes too.
+      void refresh();
+    } catch (e) {
+      setRsvpError(errorMessage(e, 'We couldn’t save your answer. Please try again.'));
+    } finally {
+      setRsvpBusy(null);
+    }
+  };
 
   const lineItems: LineItem[] = useMemo(
-    () => (event ? [{ label: `${event.title} — ${rate} ticket`, quantity, unitPrice }] : []),
+    () => (event ? [{ label: `${event.title}: ${rate} ticket`, quantity, unitPrice }] : []),
     [event, rate, quantity, unitPrice],
   );
 
@@ -65,17 +94,25 @@ export const useEventDetailViewModel = (slug: string) => {
   }, [step]);
   const close = useCallback(() => setOpen(false), []);
 
-  const finish = async (payment: PaymentRecord | null) => {
+  /** Registers with the API; the payment (if any) is taken in the same call. */
+  const register = (payment: CheckoutInput | null) => {
+    const registrant = form.values;
+    const attendees: Attendee[] = [{ name: `${registrant.firstName} ${registrant.lastName}`, email: registrant.email }, ...guests];
+    return registerForEvent({ eventId: event!.id, registrant, attendees, rate, payment });
+  };
+  const done = (reg: EventRegistration) => {
+    setRegistration(reg);
+    setStep('done');
+  };
+
+  /** Free events: no payment step. */
+  const finishFree = async () => {
     if (!event) return;
     setIsSubmitting(true);
     try {
-      const registrant = form.values;
-      const attendees: Attendee[] = [{ name: `${registrant.firstName} ${registrant.lastName}`, email: registrant.email }, ...guests];
-      const reg = await registerForEvent({ event, registrant, attendees, rate, payment, accountId: account?.id ?? null });
-      setRegistration(reg);
-      setStep('done');
-    } catch {
-      setError('We couldn’t complete your registration. Please try again.');
+      done(await register(null));
+    } catch (e) {
+      setError(errorMessage(e, 'We couldn’t complete your registration. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -92,20 +129,28 @@ export const useEventDetailViewModel = (slug: string) => {
     if (!okRegistrant || Object.keys(gErr).length) return;
     setError(null);
     if (total > 0) setStep('payment');
-    else await finish(null);
+    else await finishFree();
   };
 
   const submitPayment = async () => {
     if (!event) return;
     setError(null);
-    const payment = await checkout.pay({ description: `${event.title} — ${quantity} ticket${quantity > 1 ? 's' : ''}`, items: lineItems, payer: form.values });
-    if (payment) await finish(payment);
+    const reg = await checkout.pay((input) => register(input));
+    if (reg) done(reg);
   };
 
   return {
     event,
+    memberEvent,
+    membersOnlyGate,
     isLoading,
-    notFound: !isLoading && !event,
+    notFound: !isLoading && !event && !membersOnlyGate,
+    loadError,
+    isCancelled,
+    isPaused,
+    rsvpBusy,
+    rsvpError,
+    respond,
     account,
     isActiveMember,
     rate,
@@ -117,7 +162,6 @@ export const useEventDetailViewModel = (slug: string) => {
     canRegister,
     lineItems,
     paymentMethods,
-    bankAccount,
     // registration flow
     open,
     openRegistration,
@@ -133,7 +177,7 @@ export const useEventDetailViewModel = (slug: string) => {
     checkout,
     isSubmitting: isSubmitting || checkout.isProcessing,
     registration,
-    error,
+    error: error ?? checkout.error,
     submitDetails,
     submitPayment,
   };

@@ -28,7 +28,7 @@ interface RegistrantFieldsProps {
 }
 
 /**
- * The 4 registration fields — First name, Last name, Contact number, Email.
+ * The 4 registration fields, First name, Last name, Contact number, Email.
  * Presentational only; state lives in the feature ViewModel via useRegistrantForm.
  */
 export const RegistrantFields = ({ form, idPrefix, dark = false }: RegistrantFieldsProps) => (

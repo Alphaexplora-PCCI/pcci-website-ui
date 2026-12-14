@@ -1,12 +1,12 @@
 import { useRef } from 'react';
 import { Link } from 'react-router';
 import { useAutoScroll } from '../../../shared/hooks/useAutoScroll';
-import { useHomeViewModel } from '../viewModels/useHomeViewModel';
+import { useAffiliatesStripViewModel } from '../viewModels/useHomeViewModel';
 import { initials } from '../../../shared/utils/format';
 
-/** Institutional affiliates — a continuous marquee on a gold band. Drag or swipe to move it by hand. */
+/** Institutional affiliates, a continuous marquee on a gold band. Drag or swipe to move it by hand. */
 export const AffiliatesStrip = () => {
-  const { affiliates } = useHomeViewModel();
+  const { affiliates } = useAffiliatesStripViewModel();
   const container = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const firstSet = useRef<HTMLUListElement>(null);

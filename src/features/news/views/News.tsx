@@ -1,3 +1,4 @@
+import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
 import { memo } from 'react';
 import { useNewsViewModel } from '../viewModels/useNewsViewModel';
 import { PageHeader } from '../../../shared/components/PageHeader';
@@ -5,6 +6,7 @@ import { ArticleLead } from '../../../shared/components/ArticleLead';
 import { ArticleRow } from '../../../shared/components/ArticleRow';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { Reveal } from '../../../shared/components/Reveal';
+import { ArticleRowsSkeleton } from '../../../shared/components/Skeleton';
 
 /** Advocacy & News page. */
 export const News = memo(() => {
@@ -36,9 +38,9 @@ export const News = memo(() => {
         </div>
 
         {vm.isLoading ? (
-          <div className="mt-8 space-y-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/60" />)}</div>
+          <ArticleRowsSkeleton count={4} className="mt-8" />
         ) : vm.count === 0 ? (
-          <div className="mt-8"><EmptyState title="No articles in this category yet" body="Check back soon — the Secretariat publishes updates regularly." /></div>
+          <div className="mt-8"><EmptyState title="No articles in this category yet" body="Check back soon. The Secretariat publishes updates regularly." /></div>
         ) : (
           <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-12">
             {vm.featured && (
@@ -48,11 +50,12 @@ export const News = memo(() => {
             )}
             <ol className={`border-b border-line ${vm.featured ? 'lg:col-span-5' : 'lg:col-span-8'}`}>
               {vm.rest.map((a, i) => (
-                <ArticleRow key={a.slug} article={a} delay={Math.min(i, 4) * 0.05} showExcerpt={!vm.featured} />
+                <ArticleRow key={a.id} article={a} delay={Math.min(i, 4) * 0.05} showExcerpt={!vm.featured} />
               ))}
             </ol>
           </div>
         )}
+        <LoadMoreSentinel list={vm.more} placeholder={<ArticleRowsSkeleton count={2} />} />
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import type { Committee } from '../../../shared/models/types';
 import { SectionHeading } from '../../../shared/components/SectionHeading';
 import { LedgerItem, LedgerList } from '../../../shared/components/Ledger';
 
-/** Committees as a numbered ledger — the same typographic style as "What brings you to the chamber?". */
+/** Committees as a numbered ledger, the same typographic style as "What brings you to the chamber?". */
 export const CommitteesSection = ({ committees }: { committees: Committee[] }) => (
   <section className="bg-paper py-20 sm:py-28" aria-labelledby="committees-title">
     <div className="container-page grid gap-10 lg:grid-cols-12 lg:gap-12">

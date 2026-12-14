@@ -1,5 +1,7 @@
 import { memo } from 'react';
-import { useAboutViewModel } from '../viewModels/useAboutViewModel';
+import { useAboutViewModel, useLeadershipViewModel, useSupportersPosterViewModel } from '../viewModels/useAboutViewModel';
+import { useInView } from '../../../shared/hooks/useInView';
+import type { Supporter } from '../../../shared/models/types';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { AboutOverview } from './AboutOverview';
 import { MissionVision } from './MissionVision';
@@ -9,6 +11,28 @@ import { CommitteesSection } from './CommitteesSection';
 import { SealExplainer } from './SealExplainer';
 import { TimelineSection } from './TimelineSection';
 import { SupportersSection } from './SupportersSection';
+
+/** Board & officers: the officers load when this block nears the screen (the #leadership anchor is always there). */
+const LeadershipBlock = () => {
+  const { ref, inView } = useInView();
+  const vm = useLeadershipViewModel(inView);
+  return (
+    <div ref={ref}>
+      <LeadershipSection officers={vm.officers} directors={vm.directors} isPlaceholder={vm.isPlaceholder} />
+    </div>
+  );
+};
+
+/** Supporters: the thank-you poster loads only when this block nears the screen. */
+const SupportersBlock = ({ supporters }: { supporters: Supporter[] }) => {
+  const { ref, inView } = useInView();
+  const vm = useSupportersPosterViewModel(inView);
+  return (
+    <div ref={ref}>
+      <SupportersSection supporters={supporters} poster={vm.poster} />
+    </div>
+  );
+};
 
 /** About page container. */
 export const About = memo(() => {
@@ -35,11 +59,11 @@ export const About = memo(() => {
       <AboutOverview siteConfig={vm.siteConfig} />
       <MissionVision statement={vm.statement} />
       <PillarsSection pillars={vm.pillars} />
-      <LeadershipSection officers={vm.officerGroups.officers} directors={vm.officerGroups.directors} isPlaceholder={vm.officersArePlaceholder} />
+      <LeadershipBlock />
       <CommitteesSection committees={vm.committees} />
       <SealExplainer parts={vm.sealParts} active={vm.activePart} onActive={vm.setActivePart} />
       <TimelineSection milestones={vm.milestones} />
-      <SupportersSection supporters={vm.supporters} poster={vm.supportersPoster} />
+      <SupportersBlock supporters={vm.supporters} />
     </div>
   );
 });

@@ -1,94 +1,105 @@
-import { Link } from 'react-router';
-import { ArrowUpRight, Download, Star } from 'lucide-react';
 import { useAdminMembersViewModel, MEMBER_FILTERS } from '../viewModels/useAdminMembersViewModel';
-import { MemberLogo } from '../../../shared/components/MemberLogo';
-import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { daysUntil, formatDate } from '../../../shared/utils/format';
-import { AdminPage, Blank, Btn, Loading, RuledList, SearchField, Tabs, Toolbar } from './adminUi';
+import { Btn, Content, EmptyState, Header, Searchbar, Table, Tabs, Td, TextAction, TextLink, Tr, TableSkeleton } from './adminUi';
+import { StatusBadge } from './adminStatus';
+import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
 
-/** Members: directory listings joined to portal accounts; renewals and featuring. */
+const HEAD = ['Business', { label: 'Industry', className: 'hidden xl:table-cell' }, { label: 'Membership', className: 'hidden md:table-cell' }, { label: 'Renewal', className: 'hidden lg:table-cell' }, { label: 'Actions', srOnly: true }];
+
+/** Members, directory listings joined to portal accounts. */
 export const AdminMembers = () => {
   const vm = useAdminMembersViewModel();
   return (
-    <AdminPage title="Members" intro="Directory listings and their portal accounts. Feature members on the home page, send renewal reminders and list newly active members.">
-      <Tabs label="Member filter" items={MEMBER_FILTERS.map((f) => ({ ...f, count: vm.counts[f.id] }))} value={vm.filter} onChange={vm.setFilter} />
-      <Toolbar>
-        <SearchField value={vm.query} onChange={vm.setQuery} placeholder="Search business, industry or email" />
-        <Btn tone="ghost" size="sm" onClick={vm.exportCsv} disabled={!vm.visible.length} className="self-start sm:self-auto">
-          <Download className="h-4 w-4" /> Export CSV
-        </Btn>
-      </Toolbar>
-
-      <div className="mt-6">
+    <>
+      <Header
+        title="Members"
+        subtitle="Directory listings and their portal accounts. Feature members on the home page, send renewal reminders and list newly active members."
+        actions={
+          <Btn variant="tertiary" onClick={() => void vm.exportCsv()} loading={vm.exporting} disabled={!vm.counts[vm.filter]}>
+            Export CSV
+          </Btn>
+        }
+      />
+      <Content className="space-y-4">
+        <Tabs label="Member filter" items={MEMBER_FILTERS.map((f) => ({ ...f, count: vm.countsLoading ? null : vm.counts[f.id] }))} value={vm.filter} onChange={vm.setFilter} />
+        <Searchbar value={vm.query} onChange={vm.setQuery} placeholder="Search business, industry or email…" />
         {vm.isLoading ? (
-          <Loading />
+          <TableSkeleton head={HEAD} label="Loading members" />
         ) : vm.visible.length === 0 ? (
-          <Blank title="No members here" />
+          <EmptyState title="No members here." />
         ) : (
-          <RuledList>
+          <>
+          <Table head={HEAD}>
             {vm.visible.map((r) => {
               const name = vm.nameOf(r);
               const acc = r.account;
               const days = daysUntil(acc?.expiresOn ?? null);
+              const due = acc && (vm.isDue(r) || acc.status === 'EXPIRED');
               return (
-                <li key={r.key} className="grid grid-cols-[3rem_1fr] gap-x-4 gap-y-3 py-4 lg:grid-cols-[3rem_1fr_12rem_17rem] lg:items-center lg:gap-x-5">
-                  {r.member ? <MemberLogo member={r.member} size={48} /> : <span className="grid h-12 w-12 place-items-center rounded-full border border-dashed border-line text-xs text-slate">New</span>}
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2 font-display text-lg font-bold text-night">
-                      <span className="truncate">{name}</span>
-                      {r.member?.featured && <Star className="h-4 w-4 shrink-0 fill-gold-400 text-gold-400" aria-label="Featured" />}
-                    </p>
-                    <p className="truncate text-sm text-slate">
-                      {r.member ? `${r.member.industry} · Brgy. ${r.member.barangay} · since ${r.member.memberSince}` : 'Not in the directory yet'}
-                      {acc?.memberId ? ` · ${acc.memberId}` : ''}
-                    </p>
-                  </div>
-                  <div className="col-start-2 text-sm lg:col-start-auto">
-                    {acc ? (
+                <Tr key={r.key}>
+                  <Td className="w-full max-w-0">
+                    <div className="flex items-center">
+                      
+                      <span className="min-w-0">
+                        <span className="flex items-baseline gap-1.5 font-medium text-adm-strong">
+                          <span className="truncate">{name}</span>
+                          {r.member?.featured && <span className="shrink-0 text-[12px] font-normal text-adm-muted">· featured</span>}
+                        </span>
+                        <span className="block truncate text-[13px] text-adm-muted">
+                          {acc?.memberId ?? (r.member ? `Member since ${r.member.memberSince}` : 'Not in the directory yet')}
+                        </span>
+                      </span>
+                    </div>
+                  </Td>
+                  <Td className="hidden whitespace-nowrap xl:table-cell">
+                    {r.member ? (
                       <>
-                        <StatusBadge status={acc.status} />
-                        {acc.expiresOn && (
-                          <p className={`mt-1 ${vm.isDue(r) || acc.status === 'EXPIRED' ? 'font-semibold text-coral' : 'text-slate'}`}>
-                            {acc.status === 'EXPIRED'
-                              ? `Expired ${formatDate(acc.expiresOn)}`
-                              : days !== null && days <= 30
-                                ? `Due ${formatDate(acc.expiresOn, { month: 'short', day: 'numeric' })} · ${days} ${days === 1 ? 'day' : 'days'} left`
-                                : `Valid until ${formatDate(acc.expiresOn)}`}
-                          </p>
-                        )}
+                        <span className="block">{r.member.industry}</span>
+                        <span className="block text-[13px] text-adm-muted">Brgy. {r.member.barangay}</span>
                       </>
                     ) : (
-                      <span className="text-slate">No portal account</span>
+                      'Not listed'
                     )}
-                  </div>
-                  <div className="col-start-2 flex flex-wrap items-center gap-2 lg:col-start-auto lg:justify-end">
-                    {acc && (vm.isDue(r) || acc.status === 'EXPIRED') && (
-                      <Btn size="sm" tone="primary" busy={vm.busy === `remind-${r.key}`} onClick={() => void vm.remind(r)}>
-                        Send reminder
-                      </Btn>
-                    )}
-                    {!r.member && acc?.status === 'ACTIVE' && (
-                      <Btn size="sm" tone="gold" busy={vm.busy === `list-${r.key}`} onClick={() => void vm.list(r)}>
-                        Add to directory
-                      </Btn>
-                    )}
-                    {r.member && (
-                      <>
-                        <Btn size="sm" tone="ghost" busy={vm.busy === `feat-${r.key}`} onClick={() => void vm.toggleFeatured(r)}>
-                          {r.member.featured ? 'Unfeature' : 'Feature'}
-                        </Btn>
-                        <Link to={`/members/${r.member.slug}`} className="grid h-9 w-9 place-items-center rounded-full text-slate hover:bg-surface hover:text-night" aria-label={`Open ${name}’s public profile`}>
-                          <ArrowUpRight className="h-4 w-4" />
-                        </Link>
-                      </>
-                    )}
-                  </div>
-                </li>
+                  </Td>
+                  <Td className="hidden md:table-cell">{acc ? <StatusBadge status={acc.status} /> : <span className="text-[13px] text-adm-muted">Listing only</span>}</Td>
+                  <Td className={`hidden whitespace-nowrap lg:table-cell ${due ? 'text-adm-danger-text' : ''}`}>
+                    {acc?.expiresOn ? (acc.status === 'EXPIRED' ? `Expired ${formatDate(acc.expiresOn)}` : days !== null && days <= 30 ? `${formatDate(acc.expiresOn, { month: 'short', day: 'numeric' })} · ${days} days left` : formatDate(acc.expiresOn)) : 'Not set'}
+                  </Td>
+                  <Td className="text-right">
+                    <div className="flex items-center justify-end gap-4">
+                      {due && (
+                        <TextAction label={`Send ${name} a renewal reminder`} disabled={vm.busy === `remind-${r.key}`} onClick={() => void vm.remind(r)}>
+                          Send reminder
+                        </TextAction>
+                      )}
+                      {!r.member && acc?.status === 'ACTIVE' && (
+                        <TextAction disabled={vm.busy === `list-${r.key}`} onClick={() => void vm.list(r)}>
+                          Add to directory
+                        </TextAction>
+                      )}
+                      {r.member && (
+                        <>
+                          <TextAction label={r.member.featured ? `Stop featuring ${name}` : `Feature ${name} on the home page`} onClick={() => void vm.toggleFeatured(r)}>
+                            {r.member.featured ? 'Unfeature' : 'Feature'}
+                          </TextAction>
+                          <span className="hidden sm:inline">
+                            <TextLink to={`/members/${r.member.slug}`} label={`Open ${name}’s public profile`}>
+                              View
+                            </TextLink>
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </Td>
+                </Tr>
               );
             })}
-          </RuledList>
+          </Table>
+          <LoadMoreSentinel list={vm.more} tone="admin" />
+          </>
         )}
-      </div>
-    </AdminPage>
+        {!vm.isLoading && vm.visible.length > 0 && <p className="text-[13px] text-adm-muted">{vm.counts[vm.filter] === 1 ? '1 member' : `${vm.counts[vm.filter]} members`}</p>}
+      </Content>
+    </>
   );
 };

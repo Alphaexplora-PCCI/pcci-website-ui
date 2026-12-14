@@ -1,25 +1,43 @@
-import { useMemo, useState } from 'react';
-import { getAdminCounts } from '../../../shared/models/adminService';
-import { useAdminRevision, useAdminSession, useAdminToast, dismissToast } from './adminStore';
+import { useState } from 'react';
+import { useLocation } from 'react-router';
+import { fetchAdminCounts } from '../../../shared/models/adminService';
+import { initials } from '../../../shared/utils/format';
+import { useAdminData, useAdminSession, useAdminToast, dismissToast } from './adminStore';
 
-export const ADMIN_NAV = [
-  { path: '/admin', label: 'Dashboard', end: true, count: null },
-  { path: '/admin/applications', label: 'Applications', end: false, count: 'applications' },
-  { path: '/admin/payments', label: 'Payments & ORs', end: false, count: 'payments' },
-  { path: '/admin/members', label: 'Members', end: false, count: null },
-  { path: '/admin/events', label: 'Events & check-in', end: false, count: null },
-  { path: '/admin/content', label: 'Website content', end: false, count: null },
-] as const;
+export type AdminNavIcon = 'dashboard' | 'applications' | 'payments' | 'members' | 'events' | 'content' | 'email';
+
+type Counts = { applications: number; payments: number; emailChanges: number };
+
+export const ADMIN_NAV: { path: string; label: string; end: boolean; icon: AdminNavIcon; count: keyof Counts | null }[] = [
+  { path: '/admin', label: 'Dashboard', end: true, icon: 'dashboard', count: null },
+  { path: '/admin/applications', label: 'Applications', end: false, icon: 'applications', count: 'applications' },
+  { path: '/admin/payments', label: 'Payments & ORs', end: false, icon: 'payments', count: 'payments' },
+  { path: '/admin/members', label: 'Members', end: false, icon: 'members', count: null },
+  { path: '/admin/email-changes', label: 'Email changes', end: false, icon: 'email', count: 'emailChanges' },
+  { path: '/admin/events', label: 'Events', end: false, icon: 'events', count: null },
+  { path: '/admin/content', label: 'Manage content', end: false, icon: 'content', count: null },
+];
 
 /** Shell ViewModel: who is signed in, badge counts, toast, mobile menu. */
 export const useAdminShellViewModel = () => {
   const { user, signOut } = useAdminSession();
-  const rev = useAdminRevision();
-  // Counts are cheap synchronous reads; recompute after every admin change.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const counts = useMemo(() => getAdminCounts(), [rev]);
+  // Badge counts: only once signed in, then after every admin change.
+  const { data: counts } = useAdminData<Counts>(
+    async () => (user ? { emailChanges: 0, ...(await fetchAdminCounts()) } : { applications: 0, payments: 0, emailChanges: 0 }),
+    { applications: 0, payments: 0, emailChanges: 0 },
+    [user?.email],
+  );
   const toast = useAdminToast();
+  const { pathname } = useLocation();
+
+  // The mobile menu closes whenever the page changes.
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+  }
+
   const nav = ADMIN_NAV.map((n) => ({ ...n, badge: n.count ? counts[n.count] : 0 }));
-  return { user, signOut, nav, toast, dismissToast, menuOpen, setMenuOpen };
+  return { user, userInitials: user ? initials(user.name) || 'S' : '', signOut, nav, toast, dismissToast, menuOpen, setMenuOpen };
 };

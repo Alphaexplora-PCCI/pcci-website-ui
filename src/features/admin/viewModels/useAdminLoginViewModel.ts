@@ -1,11 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { getDemoAdmin } from '../../../shared/models/adminService';
 import { useAdminSession } from './adminStore';
 
-/** ViewModel for the Secretariat sign-in screen (mock auth). */
+/** ViewModel for the Secretariat sign-in screen. */
 export const useAdminLoginViewModel = () => {
   const { signIn } = useAdminSession();
-  const demo = getDemoAdmin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -24,11 +22,5 @@ export const useAdminLoginViewModel = () => {
     }
   };
 
-  const useDemo = () => {
-    setEmail(demo.email);
-    setPassword('demo1234');
-    setError(null);
-  };
-
-  return { email, setEmail, password, setPassword, error, busy, submit, useDemo, demoEmail: demo.email };
+  return { email, setEmail, password, setPassword, error, busy, submit };
 };

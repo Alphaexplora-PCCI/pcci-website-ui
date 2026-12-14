@@ -8,9 +8,10 @@ import { Navbar } from './shared/components/Navbar';
 import { Footer } from './shared/components/Footer';
 import { PageShell } from './shared/components/PageShell';
 import { Loader } from './shared/components/Loader';
+import { AdminShellSkeleton } from './shared/components/Skeleton';
 import { ScrollProgress } from './shared/components/ScrollProgress';
 
-/* Page-level views — one feature folder per navigation tab, all lazy-loaded. */
+/* Page-level views, one feature folder per navigation tab, all lazy-loaded. */
 const named = <T extends Record<string, unknown>>(loader: () => Promise<T>, key: keyof T) => () =>
   loader().then((m) => ({ default: m[key] as unknown as ComponentType }));
 
@@ -30,6 +31,8 @@ const loaders = {
   join: named(() => import('./features/join/views/Join'), 'Join'),
   paymentLink: named(() => import('./features/join/views/PaymentLink'), 'PaymentLink'),
   login: named(() => import('./features/auth/views/Login'), 'Login'),
+  privacy: named(() => import('./features/legal/views/LegalPage'), 'PrivacyPolicy'),
+  terms: named(() => import('./features/legal/views/LegalPage'), 'Terms'),
   portal: named(() => import('./features/portal/views/Portal'), 'Portal'),
   admin: named(() => import('./features/admin/views/Admin'), 'Admin'),
   notFound: named(() => import('./shared/components/NotFound'), 'NotFound'),
@@ -50,13 +53,15 @@ const EventDetail = lazy(loaders.eventDetail);
 const Join = lazy(loaders.join);
 const PaymentLink = lazy(loaders.paymentLink);
 const Login = lazy(loaders.login);
+const PrivacyPolicy = lazy(loaders.privacy);
+const Terms = lazy(loaders.terms);
 const Portal = lazy(loaders.portal);
 const Admin = lazy(loaders.admin);
 const NotFound = lazy(loaders.notFound);
 
-const page = (node: ReactNode) => (
+const page = (node: ReactNode, fallback: ReactNode = <Loader />) => (
   <PageShell>
-    <Suspense fallback={<Loader />}>{node}</Suspense>
+    <Suspense fallback={fallback}>{node}</Suspense>
   </PageShell>
 );
 
@@ -102,8 +107,10 @@ function AnimatedRoutes() {
         <Route path="/join" element={page(<Join />)} />
         <Route path="/pay/:token" element={page(<PaymentLink />)} />
         <Route path="/login" element={page(<Login />)} />
+        <Route path="/privacy" element={page(<PrivacyPolicy />)} />
+        <Route path="/terms" element={page(<Terms />)} />
         <Route path="/portal/*" element={page(<Portal />)} />
-        <Route path="/admin/*" element={page(<Admin />)} />
+        <Route path="/admin/*" element={page(<Admin />, <AdminShellSkeleton />)} />
         <Route path="*" element={page(<NotFound />)} />
       </Routes>
     </AnimatePresence>

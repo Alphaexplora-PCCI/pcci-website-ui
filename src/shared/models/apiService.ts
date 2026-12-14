@@ -1,31 +1,25 @@
 /**
- * MODEL — API service.
+ * MODEL, API service for the public website and the Member Portal.
  *
- * Every function is framework-agnostic. Today they resolve mock data (with a
- * small in-memory "database" so demo actions persist for the session). When
- * the Node.js backend is ready, replace each body with a `request()` call —
- * ViewModels and Views don't change.
- *
- * Payments are stubbed. Real gateway calls (PayMongo / Xendit / Dragonpay)
- * must run server-side; the browser should only receive a checkout URL.
+ * Every function is framework-agnostic and returns the shapes in types.ts.
+ * Data comes from the PCCI API (pcci-backend-v1); fixed website text comes
+ * from ./content. Payments are confirmed server-side, the browser never
+ * decides a price.
  */
-import * as data from './mockData';
-import { applyDuesToAccount, cached, code, db, delay, invalidateCache, logActivity, makeReference, resetDb, saveDb, today } from './mockDb';
-
-export { invalidateCache };
+import * as site from './content/site';
+import * as about from './content/about';
+import * as legal from './content/legal';
+import { ApiError, cached, fetchPage, formData, invalidateCache, request, type ListPage } from './http';
 import type {
   Affiliate,
   Album,
   Article,
   Attendee,
-  BankAccount,
-  BillingDetails,
   ChamberEvent,
   Committee,
-  DemoLogin,
   EventRegistration,
   Inquiry,
-  LineItem,
+  MemberEventView,
   Member,
   MemberAccount,
   MembershipApplication,
@@ -35,7 +29,7 @@ import type {
   Officer,
   OrgStatement,
   PaymentMethod,
-  PaymentMethodId,
+  OnlinePaymentMethodId,
   PaymentRecord,
   Pillar,
   RegistrantDetails,
@@ -46,241 +40,283 @@ import type {
   SiteConfig,
   Stat,
   Supporter,
-  Ticket,
   TierId,
 } from './types';
 
-export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '';
+export { invalidateCache };
 
-/** Thin fetch wrapper for when the backend exists. */
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, { headers: { 'Content-Type': 'application/json' }, ...init });
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-  return (await res.json()) as T;
+/* ── Fixed website text (./content) ─────────────────── */
+
+export const getNavGroups = (): NavGroup[] => site.navGroups;
+export const getSiteConfig = (): SiteConfig => site.siteConfig;
+export const fetchStats = async (): Promise<Stat[]> => site.stats;
+export const fetchPillars = async (): Promise<Pillar[]> => about.pillars;
+export const fetchOrgStatement = async (): Promise<OrgStatement> => about.orgStatement;
+export const fetchSealParts = async (): Promise<SealPart[]> => about.sealParts;
+export const fetchMilestones = async (): Promise<Milestone[]> => about.milestones;
+export const fetchCommittees = async (): Promise<Committee[]> => about.committees;
+export const fetchSupporters = async (): Promise<Supporter[]> => about.supporters;
+export const getRequiredDocuments = (): RequiredDocument[] => site.requiredDocuments;
+export const fetchPaymentMethods = async (): Promise<PaymentMethod[]> => site.paymentMethods;
+/** Where to message for an OR / BIR Sales/Service Invoice: the chamber's number (when set) and email. */
+export const getOrContact = (): string => {
+  const { phone, email } = site.siteConfig;
+  return [phone, email].filter(Boolean).join(', ');
+};
+export const getPrivacyPolicy = (): legal.LegalDocument => legal.privacyPolicy;
+export const getTermsOfUse = (): legal.LegalDocument => legal.termsOfUse;
+
+/* ── Lists ───────────────────────────────────────────────
+ * Every list is fetched one batch at a time (`…Page`), at most 10 items per
+ * request, and only when a screen shows it. The next batch loads when the
+ * visitor scrolls near the end.
+ */
+
+/** Items per request. Every list loads at most 10 at a time. */
+export const PAGE_SIZE = 10;
+export const BATCH = { events: PAGE_SIZE, articles: PAGE_SIZE, members: PAGE_SIZE, albums: PAGE_SIZE, resources: PAGE_SIZE, payments: PAGE_SIZE } as const;
+
+type Signal = AbortSignal | undefined;
+
+/** null when there is no such item. */
+const orNull = async <T>(p: Promise<T>): Promise<T | null> => {
+  try {
+    return await p;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+};
+
+/* ── Directory, leadership ───────────────────────────── */
+
+export type OfficerGroup = 'Officers' | 'Board of Directors';
+
+/** One group of the board roster, 10 at a time. */
+export const fetchOfficersPage = (group: OfficerGroup, cursor: string | null, signal?: Signal): Promise<ListPage<Officer>> =>
+  fetchPage<Officer>('/officers', cursor, { query: { category: group }, limit: PAGE_SIZE, signal });
+
+/** Affiliates, 10 at a time; `type` narrows to one kind of partner. */
+export const fetchAffiliatesPage = (type: string | null, cursor: string | null, signal?: Signal): Promise<ListPage<Affiliate>> =>
+  fetchPage<Affiliate>('/affiliates', cursor, { query: { category: type ?? undefined }, limit: PAGE_SIZE, signal });
+
+/** The first 10 affiliates (the home page strip). */
+export const fetchAffiliates = cached('affiliates', async () => (await fetchAffiliatesPage(null, null)).items);
+
+/** Categories in use for resources, or types for affiliates (they can be added by the Secretariat). */
+export const fetchContentCategories = (kind: 'resources' | 'affiliates' | 'articles' | 'albums') =>
+  request<string[]>(`/content-categories/${kind}`, { auth: 'none' });
+
+export interface DirectoryFilters {
+  q?: string;
+  industry?: string;
+  barangay?: string;
+  businessType?: 'B2B' | 'B2C';
 }
 
-/** Reset demo data (used by the login page). */
-export const resetDemoData = () => resetDb();
+export const fetchMembersPage = (filters: DirectoryFilters, cursor: string | null, signal?: Signal): Promise<ListPage<Member>> =>
+  fetchPage<Member>('/members', cursor, { query: { ...filters }, limit: BATCH.members, signal });
 
-/* ── Site ────────────────────────────────────────────── */
+/** Filter choices for the directory, with counts, loaded once. */
+export const fetchMemberFacets = cached('member-facets', () =>
+  request<{ total: number; hasSamples: boolean; industries: { value: string; count: number }[]; barangays: { value: string; count: number }[] }>('/members/facets'),
+);
 
-export const getNavGroups = (): NavGroup[] => data.navGroups;
-export const getSiteConfig = (): SiteConfig => data.siteConfig;
-export const fetchStats = cached('stats', (): Promise<Stat[]> => delay(data.stats, 150));
+export const fetchFeaturedMembers = async (limit: number, signal?: Signal) =>
+  (await fetchPage<Member>('/members', null, { query: { featured: true }, limit, signal })).items;
 
-/* ── About ───────────────────────────────────────────── */
+/** Other listings in the same industry. */
+export const fetchRelatedMembers = async (industry: string, excludeSlug: string, signal?: Signal) =>
+  (await fetchPage<Member>('/members', null, { query: { industry, excludeSlug }, limit: 3, signal })).items;
 
-export const fetchPillars = cached('pillars', (): Promise<Pillar[]> => delay(data.pillars, 150));
-export const fetchOrgStatement = cached('org', (): Promise<OrgStatement> => delay(data.orgStatement, 150));
-export const fetchSealParts = cached('seal', (): Promise<SealPart[]> => delay(data.sealParts, 150));
-export const fetchMilestones = cached('milestones', (): Promise<Milestone[]> => delay(data.milestones, 150));
-export const fetchOfficers = cached('officers', (): Promise<Officer[]> => delay(db.officers, 250));
-export const fetchCommittees = cached('committees', (): Promise<Committee[]> => delay(data.committees, 250));
-export const fetchSupporters = cached('supporters', (): Promise<Supporter[]> => delay(data.supporters, 150));
-
-/* ── Directories ─────────────────────────────────────── */
-
-export const fetchMembers = cached('members', (): Promise<Member[]> => delay(db.members, 450));
-export const fetchMemberBySlug = async (slug: string): Promise<Member | null> =>
-  delay(db.members.find((m) => m.slug === slug) ?? null, 300);
-export const fetchAffiliates = cached('affiliates', (): Promise<Affiliate[]> => delay(db.affiliates, 400));
+export const fetchMemberBySlug = (slug: string, signal?: Signal) => orNull(request<Member>(`/members/${encodeURIComponent(slug)}`, { signal }));
 
 /* ── Events ──────────────────────────────────────────── */
 
-export const fetchEvents = cached('events', (): Promise<ChamberEvent[]> => delay(db.events, 350));
-export const fetchEventBySlug = async (slug: string): Promise<ChamberEvent | null> =>
-  delay(db.events.find((e) => e.slug === slug) ?? null, 300);
-export const getEventById = (id: string): ChamberEvent | undefined => db.events.find((e) => e.id === id);
+export type EventStatusFilter = 'upcoming' | 'past';
+
+/** Upcoming: soonest first. Past: most recent first. */
+export const fetchEventsPage = (status: EventStatusFilter, cursor: string | null, signal?: Signal): Promise<ListPage<ChamberEvent>> =>
+  fetchPage<ChamberEvent>('/events', cursor, { query: { status }, limit: BATCH.events, signal });
+
+/** Only the next few events (home page). */
+export const fetchUpcomingEvents = async (limit: number, signal?: Signal) =>
+  (await fetchPage<ChamberEvent>('/events', null, { query: { status: 'upcoming' }, limit, signal })).items;
+
+/** How many upcoming and past events there are (the tab labels), without loading them. */
+export const fetchEventCounts = async (signal?: Signal) => {
+  const [up, past] = await Promise.all([
+    fetchPage<ChamberEvent>('/events', null, { query: { status: 'upcoming' }, limit: 1, signal }),
+    fetchPage<ChamberEvent>('/events', null, { query: { status: 'past' }, limit: 1, signal }),
+  ]);
+  return { upcoming: up.total ?? up.items.length, past: past.total ?? past.items.length };
+};
+
+/**
+ * One event page. Public events are open to everyone. A members-only event
+ * comes back only for a signed-in, active member (with their RSVP); anyone
+ * else gets `membersOnly`, so the page can ask them to log in.
+ */
+export type EventLookup =
+  | { kind: 'event'; event: ChamberEvent | MemberEventView }
+  | { kind: 'membersOnly'; message: string; renew: boolean }
+  | { kind: 'notFound' };
+
+export const fetchEventBySlug = async (slug: string, signal?: Signal): Promise<EventLookup> => {
+  try {
+    return { kind: 'event', event: await request<ChamberEvent | MemberEventView>(`/events/${encodeURIComponent(slug)}`, { signal }) };
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return { kind: 'notFound' };
+    if (e instanceof ApiError && e.status === 403 && e.details.membersOnly) return { kind: 'membersOnly', message: e.message, renew: Boolean(e.details.renew) };
+    throw e;
+  }
+};
+
+/** True for a members-only event as a member sees it (it carries their RSVP). */
+export const isMemberEvent = (e: ChamberEvent | MemberEventView): e is MemberEventView => e.visibility === 'members' && 'rsvpOpen' in e;
+
+/* ── Members-only events (Member Portal) ─────────────── */
+
+/** Upcoming members-only events, each with the member's answer. */
+export const fetchMemberEvents = (signal?: Signal) => request<MemberEventView[]>('/portal/events', { signal });
+
+/** Attending (issues a free ticket and reveals the venue) or not attending (gives the seat back). */
+export const respondToEvent = async (eventId: string, response: 'attending' | 'declined') =>
+  request<MemberEventView>(`/portal/events/${eventId}/rsvp`, { method: 'PUT', body: { response } });
 
 /* ── Content ─────────────────────────────────────────── */
 
-export const fetchArticles = cached('articles', (): Promise<Article[]> =>
-  delay([...db.articles].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')), 350));
-export const fetchArticleBySlug = async (slug: string): Promise<Article | null> =>
-  delay(db.articles.find((a) => a.slug === slug) ?? null, 250);
-export const fetchResources = cached('resources', (): Promise<Resource[]> => delay(db.resources, 350));
-export const fetchAlbums = cached('albums', (): Promise<Album[]> => delay(db.albums, 350));
+export const fetchArticlesPage = (category: string | null, cursor: string | null, signal?: Signal): Promise<ListPage<Article>> =>
+  fetchPage<Article>('/articles', cursor, { query: { category: category ?? undefined }, limit: BATCH.articles, signal });
 
-/** Returns a download URL, or a reason it can't be downloaded. */
-export const requestResourceDownload = async (
-  resourceId: string,
-  account: MemberAccount | null,
-): Promise<{ ok: boolean; message: string; url?: string }> => {
-  const r = db.resources.find((x) => x.id === resourceId);
-  if (!r) return delay({ ok: false, message: 'File not found.' });
-  if (r.access === 'members' && account?.status !== 'ACTIVE')
-    return delay({ ok: false, message: 'This file is for active members. Please log in to download.' });
-  if (r.isPlaceholder) return delay({ ok: false, message: 'This file will be available once the Secretariat uploads it.' });
-  return delay({ ok: true, message: 'Download started.', url: `/files/${r.id}` });
+export const fetchLatestArticles = async (limit: number, signal?: Signal) => (await fetchPage<Article>('/articles', null, { limit, signal })).items;
+
+/** Other articles in the same category. */
+export const fetchRelatedArticles = async (category: string, excludeId: string, signal?: Signal) =>
+  (await fetchPage<Article>('/articles', null, { query: { category, exclude: excludeId }, limit: 3, signal })).items;
+
+export const fetchArticleBySlug = (slug: string, signal?: Signal) => orNull(request<Article>(`/articles/${encodeURIComponent(slug)}`, { signal }));
+
+export const fetchResourcesPage = (filters: { category?: string; q?: string }, cursor: string | null, signal?: Signal): Promise<ListPage<Resource>> =>
+  fetchPage<Resource>('/resources', cursor, { query: { ...filters }, limit: BATCH.resources, signal });
+
+export const fetchAlbumsPage = (category: string | null, cursor: string | null, signal?: Signal): Promise<ListPage<Album>> =>
+  fetchPage<Album>('/albums', cursor, { query: { category: category ?? undefined }, limit: BATCH.albums, signal });
+
+/** The first album whose title matches (e.g. a specific event's photos). */
+export const findAlbum = async (title: string, signal?: Signal) => (await fetchPage<Album>('/albums', null, { query: { q: title }, limit: 1, signal })).items[0] ?? null;
+
+export const fetchRecentAlbums = async (limit: number, signal?: Signal) => (await fetchPage<Album>('/albums', null, { limit, signal })).items;
+
+/** The first three photos from the newest albums (home page; shared by two sections, fetched once). */
+export const fetchHomePhotos = cached('home-photos', async () =>
+  (await fetchRecentAlbums(3))
+    .flatMap((a) => a.photos.filter((p) => p.src).map((p) => ({ src: p.src as string, caption: p.caption, album: a.title, date: a.date })))
+    .slice(0, 3),
+);
+
+/** A download link, or the reason it can't be downloaded. Uses the member's login for member-only files. */
+export const requestResourceDownload = async (resourceId: string): Promise<{ ok: boolean; message: string; url?: string }> => {
+  try {
+    const { url } = await request<{ url: string }>(`/resources/${resourceId}/download`);
+    return { ok: true, message: 'Download started.', url };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : 'Could not download this file.' };
+  }
 };
 
-export const submitInquiry = async (inquiry: Inquiry): Promise<{ reference: string }> => {
-  void inquiry;
-  return delay({ reference: makeReference('INQ') }, 700);
-};
+export const submitInquiry = (inquiry: Inquiry) => request<{ reference: string }>('/inquiries', { method: 'POST', body: inquiry, auth: 'none' });
 
 /* ── Membership application ──────────────────────────── */
 
-export const fetchMembershipTiers = cached('tiers', (): Promise<MembershipTier[]> => delay(data.membershipTiers, 150));
-export const getMembershipTiers = (): MembershipTier[] => data.membershipTiers;
-export const getRequiredDocuments = (): RequiredDocument[] => data.requiredDocuments;
+export const fetchMembershipTiers = cached('tiers', () => request<MembershipTier[]>('/membership/tiers', { auth: 'none' }));
 
-export const submitMembershipApplication = async (
+export const submitMembershipApplication = (
   applicant: RegistrantDetails,
   businessName: string,
   tierId: TierId,
   documents: { id: RequiredDocumentId; file: File }[],
-): Promise<MembershipApplication> => {
-  // Real API: multipart upload of the documents; status starts at PENDING_REVIEW.
-  const app: MembershipApplication = {
-    id: `app-${code(6)}`,
-    accountId: null,
-    reference: makeReference('NM-APP'),
-    applicant,
-    businessName,
-    tierId,
-    documents: documents.map((d) => ({ id: d.id, fileName: d.file.name, size: d.file.size })),
-    status: 'PENDING_REVIEW',
-    submittedAt: new Date().toISOString(),
-    paymentToken: null,
-  };
-  db.applications.unshift(app);
-  const tier = data.membershipTiers.find((t) => t.id === tierId)?.name ?? tierId;
-  logActivity('application', `New application from ${businessName} (${tier}).`);
-  saveDb();
-  return delay(app, 900);
-};
+): Promise<MembershipApplication> =>
+  request<MembershipApplication>('/applications', {
+    method: 'POST',
+    auth: 'none',
+    body: formData({ ...applicant, businessName, tierId }, Object.fromEntries(documents.map((d) => [d.id, d.file]))),
+  });
 
-/* ── Payments ────────────────────────────────────────── */
+/* ── Checkout ────────────────────────────────────────── */
 
-export const fetchPaymentMethods = (): Promise<PaymentMethod[]> => delay(data.paymentMethods, 0);
-export const getBankAccount = (): BankAccount => data.bankAccount;
-
-export interface PaymentRequest {
-  description: string;
-  items: LineItem[];
-  method: PaymentMethodId;
-  billing: BillingDetails;
-  payer: RegistrantDetails;
-  /** Proof of payment for manual bank deposit / check */
-  proof?: File | null;
+/** What the checkout form collects. The API works out the amount. */
+export interface CheckoutInput {
+  method: OnlinePaymentMethodId;
 }
-
-export const processPayment = async (req: PaymentRequest): Promise<PaymentRecord> => {
-  const total = req.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
-  return delay(
-    {
-      id: `pay-${code(6)}`,
-      receiptNo: makeReference('PR'),
-      date: today(),
-      description: req.description,
-      items: req.items,
-      total,
-      method: req.method,
-      status: req.method === 'manual' ? ('PENDING_VERIFICATION' as const) : ('PAID' as const),
-      billing: req.billing,
-      payer: req.payer,
-      orIssued: false,
-    },
-    1300,
-  );
-};
 
 /* ── Event registration ──────────────────────────────── */
 
 export const registerForEvent = async (params: {
-  event: ChamberEvent;
+  eventId: string;
   registrant: RegistrantDetails;
   attendees: Attendee[];
   rate: 'Member' | 'Guest';
-  payment: PaymentRecord | null;
-  accountId: string | null;
+  /** null for free events. */
+  payment: CheckoutInput | null;
 }): Promise<EventRegistration> => {
-  const { event, registrant, attendees, rate, payment, accountId } = params;
-  const pending = payment?.status === 'PENDING_VERIFICATION';
-  const tickets: Ticket[] = attendees.map((a, i) => ({
-    id: `t-${code(6)}`,
-    code: `EV-${event.id.split('-')[1]?.toUpperCase().slice(0, 4) ?? 'PCCI'}-${code(4)}`,
-    eventId: event.id,
-    attendeeName: a.name || `${registrant.firstName} ${registrant.lastName}`,
-    attendeeEmail: a.email || (i === 0 ? registrant.email : ''),
-    rate,
-    status: pending ? 'PENDING_PAYMENT' : 'VALID',
-  }));
-  const reference = makeReference('EV');
-  const paid = payment ? { ...payment, context: { kind: 'event' as const, eventId: event.id, registrationRef: reference, accountId } } : null;
-  const reg: EventRegistration = {
-    reference,
-    eventId: event.id,
-    registrant,
-    tickets,
-    payment: paid,
-    submittedAt: new Date().toISOString(),
-  };
-  // Every registration is kept for the admin attendee list and check-in.
-  db.registrations.unshift(structuredClone(reg));
-  const ev = db.events.find((e) => e.id === event.id);
-  if (ev && ev.slotsRemaining !== null) ev.slotsRemaining = Math.max(0, ev.slotsRemaining - tickets.length);
-  const acc = accountId ? db.accounts.find((a) => a.id === accountId) : null;
-  if (acc) {
-    acc.registrations.unshift({ eventId: event.id, tickets: structuredClone(tickets), attended: false });
-    if (paid) acc.payments.unshift(structuredClone(paid));
-  }
-  logActivity(
-    'event',
-    `${registrant.firstName} ${registrant.lastName} registered ${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'} for ${event.title}${pending ? ' — deposit to verify' : ''}.`,
-  );
-  saveDb();
-  invalidateCache('events');
-  return delay(reg, 600);
+  const { eventId, registrant, attendees, rate, payment } = params;
+  const reg = await request<EventRegistration>(`/events/${eventId}/registrations`, {
+    method: 'POST',
+    body: { registrant, attendees, rate, method: payment?.method },
+  });
+  return reg;
 };
 
-/* ── Auth (mock) ─────────────────────────────────────── */
+/* ── Member auth & portal ────────────────────────────── */
 
-export const getDemoLogins = (): DemoLogin[] => data.demoLogins;
-export const getAccountById = (id: string): MemberAccount | null => structuredClone(db.accounts.find((a) => a.id === id) ?? null);
+export const memberLogin = (email: string, password: string) =>
+  request<{ token: string; account: MemberAccount }>('/auth/member/login', { method: 'POST', body: { email, password }, auth: 'none' });
 
-export const login = async (email: string, password: string): Promise<MemberAccount> => {
-  const acc = db.accounts.find((a) => a.person.email.toLowerCase() === email.trim().toLowerCase());
-  if (!acc || password.length < 4) {
-    await delay(null, 600);
-    throw new Error('Incorrect email or password.');
-  }
-  return delay(acc, 600);
+/** The signed-in member's account (needs a member token). */
+export const fetchMyAccount = () => request<MemberAccount>('/portal/account');
+
+/** Change the name on the member's own account. */
+export const updateMyName = (firstName: string, lastName: string) =>
+  request<MemberAccount>('/portal/account', { method: 'PATCH', body: { firstName, lastName } });
+
+/** Ask to change the login email. The Secretariat confirms it before it takes effect. */
+export const requestEmailChange = (email: string) => request<MemberAccount>('/portal/email-change', { method: 'POST', body: { email } });
+
+/** Withdraw a pending email change. */
+export const cancelEmailChange = () => request<MemberAccount>('/portal/email-change', { method: 'DELETE' });
+
+export const updateMemberProfile = async (patch: Partial<Member>): Promise<Member> => {
+  const m = await request<Member>('/portal/profile', { method: 'PATCH', body: patch });
+  invalidateCache('member-facets');
+  return m;
 };
 
-/* ── Member portal ───────────────────────────────────── */
+/** Upload a logo for the member's own listing; returns its public URL. */
+export const uploadMemberLogo = async (file: File): Promise<string> =>
+  (await request<{ url: string }>('/portal/logo', { method: 'POST', body: formData({}, { image: file }) })).url;
 
-export const fetchAccount = async (id: string): Promise<MemberAccount | null> => delay(db.accounts.find((a) => a.id === id) ?? null, 250);
-
-export const updateMemberProfile = async (slug: string, patch: Partial<Member>): Promise<Member> => {
-  const mem = db.members.find((m) => m.slug === slug);
-  if (!mem) throw new Error('Profile not found');
-  Object.assign(mem, patch);
-  saveDb();
-  invalidateCache('members');
-  return delay(mem, 700);
+/** The member's payments, one batch at a time; `totalPaid` is across all of them. */
+export const fetchMyPaymentsPage = async (cursor: string | null, signal?: Signal) => {
+  const page = await fetchPage<PaymentRecord>('/portal/payments', cursor, { limit: BATCH.payments, signal });
+  return { ...page, totalPaid: typeof page.meta.totalPaid === 'number' ? page.meta.totalPaid : null };
 };
 
-/** Pays new-member or renewal dues; activates / extends the membership. */
-export const recordDuesPayment = async (accountId: string, payment: PaymentRecord): Promise<MemberAccount> => {
-  const acc = db.accounts.find((a) => a.id === accountId);
-  if (!acc) throw new Error('Account not found');
-  acc.payments.unshift({ ...payment, context: { kind: 'dues', accountId } });
-  if (payment.status === 'PAID') applyDuesToAccount(acc);
-  logActivity(
-    'payment',
-    payment.status === 'PAID'
-      ? `${acc.businessName} paid annual dues online.`
-      : `${acc.businessName} uploaded a deposit slip for annual dues — to verify.`,
-  );
-  saveDb();
-  return delay(acc, 300);
-};
+/** Renewal (or first dues) from the Member Portal. */
+export const payDues = async (input: CheckoutInput): Promise<{ payment: PaymentRecord; account: MemberAccount }> =>
+  request('/portal/dues', {
+    method: 'POST',
+    body: { method: input.method },
+  });
 
-export const fetchPaymentLink = async (token: string): Promise<{ account: MemberAccount; tier: MembershipTier } | null> => {
-  const account = db.accounts.find((a) => a.paymentToken === token && a.status === 'APPROVED_FOR_PAYMENT');
-  if (!account) return delay(null, 400);
-  const tier = data.membershipTiers.find((t) => t.id === account.tierId)!;
-  return delay({ account, tier }, 400);
-};
+/** The emailed approval link. null when the link is invalid or used. */
+export const fetchPaymentLink = (token: string) =>
+  orNull(request<{ account: MemberAccount; tier: MembershipTier }>(`/payment-links/${encodeURIComponent(token)}`, { auth: 'none' }));
+
+/** First dues from the emailed link; also sets the portal password and signs the member in. */
+export const payPaymentLink = (token: string, input: CheckoutInput & { password: string }) =>
+  request<{ payment: PaymentRecord; account: MemberAccount; token: string }>(`/payment-links/${encodeURIComponent(token)}/pay`, {
+    method: 'POST',
+    auth: 'none',
+    body: { method: input.method, password: input.password },
+  });

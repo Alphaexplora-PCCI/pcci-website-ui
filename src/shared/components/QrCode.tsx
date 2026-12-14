@@ -24,6 +24,6 @@ export const QrCode = ({ value, size = 160, className = '', label = 'QR code' }:
   return src ? (
     <img src={src} alt={label} width={size} height={size} className={className} />
   ) : (
-    <span className={`block animate-pulse rounded bg-surface ${className}`} style={{ width: size, height: size }} />
+    <span aria-hidden className={`skel ${className}`} style={{ width: size, height: size }} />
   );
 };

@@ -6,7 +6,7 @@ import { CTAButton } from '../../../shared/components/CTAButton';
 import { LedgerItem, LedgerList } from '../../../shared/components/Ledger';
 
 /**
- * What the chamber does — four programmes as a numbered ledger. A gold rule
+ * What the chamber does, four programmes as a numbered ledger. A gold rule
  * fills down the left edge as you read (scroll-linked).
  */
 export const PillarsSection = ({ pillars }: { pillars: Pillar[] }) => {

@@ -1,21 +1,26 @@
 import { memo } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
-import { CalendarCheck, IdCard, LayoutDashboard, LogOut, Receipt, Store } from 'lucide-react';
+import { CalendarCheck, IdCard, LayoutDashboard, LogOut, Receipt, Store, UserPen } from 'lucide-react';
 import { usePortalViewModel, PORTAL_NAV } from '../viewModels/usePortalViewModel';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
+import { Loader } from '../../../shared/components/Loader';
 import { initials } from '../../../shared/utils/format';
 import { PortalOverview } from './PortalOverview';
 import { PortalMembership } from './PortalMembership';
 import { PortalProfile } from './PortalProfile';
 import { PortalEvents } from './PortalEvents';
 import { PortalPayments } from './PortalPayments';
+import { EditAccountDialog } from './EditAccountDialog';
+import { useEditAccountViewModel } from '../viewModels/useEditAccountViewModel';
 
 const ICONS = [LayoutDashboard, IdCard, Store, CalendarCheck, Receipt];
 
 /** Member Portal shell: sidebar (desktop) / tabs (mobile) + nested sections. */
 export const Portal = memo(() => {
   const vm = usePortalViewModel();
+  const edit = useEditAccountViewModel();
   const { pathname } = useLocation();
+  if (vm.isRestoring) return <Loader />;
   if (!vm.account) return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />;
   const a = vm.account;
   const name = `${a.person.firstName} ${a.person.lastName}`;
@@ -32,8 +37,11 @@ export const Portal = memo(() => {
               <p className="truncate text-sm text-slate">{a.businessName}{a.memberId ? ` · ${a.memberId}` : ''}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <StatusBadge status={a.status} />
+            <button type="button" onClick={() => edit.setOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink hover:bg-surface">
+              <UserPen className="h-4 w-4" /> Edit profile
+            </button>
             <button type="button" onClick={vm.signOut} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink hover:bg-surface">
               <LogOut className="h-4 w-4" /> Log out
             </button>
@@ -77,6 +85,7 @@ export const Portal = memo(() => {
           </Routes>
         </div>
       </div>
+      <EditAccountDialog vm={edit} />
     </div>
   );
 });

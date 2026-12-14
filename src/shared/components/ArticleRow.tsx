@@ -5,7 +5,7 @@ import { PlaceholderBadge } from './PlaceholderBadge';
 import { Reveal } from './Reveal';
 import { formatDate } from '../utils/format';
 
-/** A news headline row with its date in the margin — used on Home, News and article pages. */
+/** A news headline row with its date in the margin, used on Home, News and article pages. */
 export const ArticleRow = ({ article: a, delay = 0, showExcerpt = false }: { article: Article; delay?: number; showExcerpt?: boolean }) => (
   <li className="border-t border-line">
     <Reveal delay={delay}>

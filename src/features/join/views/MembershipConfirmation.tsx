@@ -5,7 +5,7 @@ import { StatusBadge } from '../../../shared/components/StatusBadge';
 const NEXT = [
   { t: 'Application received', b: 'Status: Under review', done: true },
   { t: 'Membership Committee review', b: 'The Secretariat will email you the result', done: false },
-  { t: 'Payment link sent', b: 'Pay your annual dues online or by bank deposit', done: false },
+  { t: 'Payment link sent', b: 'Pay your annual dues online', done: false },
   { t: 'Membership activated', b: 'Directory profile published and digital member ID unlocked', done: false },
 ];
 

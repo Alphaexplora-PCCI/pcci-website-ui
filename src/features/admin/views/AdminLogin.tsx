@@ -1,64 +1,48 @@
 import { Link } from 'react-router';
-import { ArrowLeft } from 'lucide-react';
 import { useAdminLoginViewModel } from '../viewModels/useAdminLoginViewModel';
 import { Seal } from '../../../shared/components/Seal';
-import { Btn, Field } from './adminUi';
+import { Btn, Field, Notice } from './adminUi';
 
-/** Secretariat sign-in (mock). */
+/** Secretariat sign-in: a photo of the members, and a plain form. */
 export const AdminLogin = () => {
   const vm = useAdminLoginViewModel();
   return (
-    <div className="grid min-h-svh bg-paper lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-night text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="px-12 pt-12">
-          <Seal size={56} />
-        </div>
-        <div className="px-12 py-10">
-          <h1 className="font-display text-[clamp(3rem,5vw,4.5rem)] leading-[0.92] font-extrabold tracking-[-0.04em]">
-            The chamber,
-            <br />
-            <span className="text-gold-400">run from one desk.</span>
-          </h1>
-          <p className="mt-6 max-w-md text-white/70">
-            Review applications, verify deposits, issue Official Receipts, check in event guests and keep the website current.
-          </p>
-        </div>
-        <figure className="mx-12 mb-12 overflow-hidden rounded-[28px]">
-          <img src="/images/community-meeting.webp" alt="PCCI New Marikina members at a chamber meeting" className="aspect-[16/7] w-full object-cover" decoding="async" />
-        </figure>
-      </section>
+    <div className="admin-ui grid min-h-svh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <figure className="relative hidden border-r border-adm-line lg:block">
+        <img src="/images/community-members.webp" alt="PCCI New Marikina members at a chamber gathering" className="absolute inset-0 h-full w-full object-cover" decoding="async" />
+        <figcaption className="absolute right-0 bottom-0 left-0 bg-adm-ground px-6 py-3 text-[13px] text-adm-muted">Members at a chamber gathering, Marikina City.</figcaption>
+      </figure>
 
-      <section className="flex flex-col px-5 py-8 sm:px-10">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate hover:text-night">
-          <ArrowLeft className="h-4 w-4" /> Back to the website
+      <section className="flex flex-col px-5 py-6 sm:px-12">
+        <Link to="/" className="self-start text-[13px] text-adm-muted underline-offset-2 hover:text-adm-strong hover:underline">
+          ← Back to the website
         </Link>
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
-          <Seal size={48} className="lg:hidden" />
-          <h2 className="mt-6 font-display text-[34px] leading-tight font-extrabold tracking-[-0.03em] text-night lg:mt-0">Secretariat sign-in</h2>
-          <p className="mt-2 text-[15px] text-slate">For chamber staff and officers only.</p>
-          <form onSubmit={vm.submit} className="mt-8 space-y-4" noValidate>
-            <Field label="Email">
-              <input type="email" autoComplete="username" value={vm.email} onChange={(e) => vm.setEmail(e.target.value)} className="field-input" required />
-            </Field>
-            <Field label="Password">
-              <input type="password" autoComplete="current-password" value={vm.password} onChange={(e) => vm.setPassword(e.target.value)} className="field-input" required />
-            </Field>
-            {vm.error && (
-              <p role="alert" className="text-sm text-maroon-700">
-                {vm.error}
-              </p>
-            )}
-            <Btn type="submit" busy={vm.busy} className="w-full">
-              Sign in
-            </Btn>
-          </form>
-          <div className="mt-8 border-t border-line pt-5 text-sm text-slate">
-            <p>
-              Demo: <span className="font-semibold text-ink">{vm.demoEmail}</span> with any password of 4+ characters.
+        <div className="flex flex-1 flex-col justify-center py-12">
+          <div className="w-full max-w-[380px]">
+            <div className="flex items-center gap-3">
+              <Seal size={40} />
+              <span className="leading-tight">
+                <span className="adm-head block text-[17px] font-semibold text-adm-strong">PCCI New Marikina</span>
+                <span className="block text-[13px] text-adm-muted">Secretariat</span>
+              </span>
+            </div>
+            <h1 className="mt-10 text-[30px] text-adm-strong">Sign in</h1>
+            <p className="mt-1 text-sm text-adm-muted">For the chamber’s staff and officers.</p>
+            <form onSubmit={vm.submit} className="mt-7 space-y-4" noValidate>
+              {vm.error && <Notice tone="danger" title={vm.error} />}
+              <Field label="Email">
+                <input type="email" autoComplete="username" value={vm.email} onChange={(e) => vm.setEmail(e.target.value)} className="adm-input" required />
+              </Field>
+              <Field label="Password">
+                <input type="password" autoComplete="current-password" value={vm.password} onChange={(e) => vm.setPassword(e.target.value)} className="adm-input" required />
+              </Field>
+              <Btn type="submit" size="L" fullWidth loading={vm.busy}>
+                Login
+              </Btn>
+            </form>
+            <p className="mt-8 border-t border-adm-line pt-4 text-[13px] text-adm-muted">
+              Forgot your password? Ask whoever manages the chamber’s website to reset it.
             </p>
-            <Btn tone="quiet" className="mt-2" onClick={vm.useDemo}>
-              Fill in the demo login
-            </Btn>
           </div>
         </div>
       </section>

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { useParams } from 'react-router';
 import { Calendar, Check, Link2, UserRound } from 'lucide-react';
 import { useArticleViewModel } from '../viewModels/useNewsViewModel';
+import { useInView } from '../../../shared/hooks/useInView';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { ArticleRow } from '../../../shared/components/ArticleRow';
 import { Notice } from '../../../shared/components/Notice';
@@ -13,7 +14,9 @@ import { formatDate } from '../../../shared/utils/format';
 /** Single article page. */
 export const ArticlePage = memo(() => {
   const { slug = '' } = useParams();
-  const vm = useArticleViewModel(slug);
+  // Related articles load only when the reader gets near the end.
+  const { ref: endRef, inView: nearEnd } = useInView();
+  const vm = useArticleViewModel(slug, nearEnd);
 
   if (vm.isLoading) return <Loader />;
   if (vm.notFound || !vm.article)
@@ -33,7 +36,7 @@ export const ArticlePage = memo(() => {
         </div>
       </PageHeader>
       <article className="mx-auto w-full max-w-3xl px-5 pb-16 pt-4 sm:px-8">
-        {a.isPlaceholder && <Notice tone="sample" className="mb-8">Sample article — content will be published by the Secretariat.</Notice>}
+        {a.isPlaceholder && <Notice tone="sample" className="mb-8">Sample article. The content will be published by the Secretariat.</Notice>}
         {a.coverUrl && (
           <figure className="mb-10 overflow-hidden rounded-2xl border border-line bg-surface">
             <img src={a.coverUrl} alt="" className="max-h-[520px] w-full object-contain" />
@@ -52,6 +55,7 @@ export const ArticlePage = memo(() => {
           </button>
         </div>
       </article>
+      <div ref={endRef} aria-hidden />
       {vm.related.length > 0 && (
         <section className="bg-surface py-16" aria-labelledby="related-title">
           <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8">

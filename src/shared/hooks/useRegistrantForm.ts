@@ -11,6 +11,14 @@ export const useRegistrantForm = (initial?: RegistrantDetails | null) => {
   const [errors, setErrors] = useState<RegistrantErrors>({});
   const [touched, setTouched] = useState<Partial<Record<RegistrantField, boolean>>>({});
 
+  // The signed-in member can load after the form appears: fill an untouched form then.
+  const initialKey = initial?.email ?? '';
+  const [seenKey, setSeenKey] = useState(initialKey);
+  if (initialKey !== seenKey) {
+    setSeenKey(initialKey);
+    if (initial && Object.values(values).every((v) => !v)) setValues(initial);
+  }
+
   const setField = useCallback(
     (field: RegistrantField, value: string) => {
       setValues((v) => ({ ...v, [field]: value }));

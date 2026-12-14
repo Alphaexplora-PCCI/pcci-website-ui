@@ -1,10 +1,7 @@
-import { Loader2 } from 'lucide-react';
+import { PageSkeleton } from './Skeleton';
 
-/** Suspense fallback while a page chunk loads. */
-export const Loader = () => (
-  <div className="grid min-h-[70vh] place-items-center bg-white" role="status" aria-live="polite">
-    <span className="flex items-center gap-3 text-sm font-medium text-slate">
-      <Loader2 className="h-5 w-5 animate-spin text-royal-600" /> Loading…
-    </span>
-  </div>
-);
+/**
+ * While a page's code or data loads: a skeleton of the page (header band and
+ * body shapes), not a spinner, so the layout is there before the content.
+ */
+export const Loader = ({ header = true }: { header?: boolean }) => <PageSkeleton header={header} />;

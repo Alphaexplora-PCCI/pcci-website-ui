@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, BadgePercent, Calendar, Globe, Link2, Mail, MapPin, Phone } from 'lucide-react';
 import { useMemberProfileViewModel } from '../viewModels/useMembersViewModel';
+import { useInView } from '../../../shared/hooks/useInView';
 import { MemberLogo } from '../../../shared/components/MemberLogo';
 import { LedgerList } from '../../../shared/components/Ledger';
 import { MemberRow } from '../../../shared/components/MemberRow';
@@ -14,7 +15,9 @@ import { Gear } from '../../../shared/components/Gear';
 /** Public member profile page. */
 export const MemberProfile = memo(() => {
   const { slug = '' } = useParams();
-  const vm = useMemberProfileViewModel(slug);
+  // Related members load only when the visitor gets near the end of the profile.
+  const { ref: endRef, inView: nearEnd } = useInView();
+  const vm = useMemberProfileViewModel(slug, nearEnd);
 
   if (vm.isLoading) return <Loader />;
   if (!vm.member)
@@ -112,6 +115,7 @@ export const MemberProfile = memo(() => {
           </aside>
         </div>
 
+        <div ref={endRef} aria-hidden />
         {vm.related.length > 0 && (
           <section className="mt-14" aria-labelledby="related-members">
             <h2 id="related-members" className="font-display text-3xl font-extrabold text-night">More in {m.industry}</h2>

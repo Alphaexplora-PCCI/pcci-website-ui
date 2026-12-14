@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
-import { approveApplication, fetchApplications, rejectApplication } from '../../../shared/models/adminService';
-import { getMembershipTiers, getRequiredDocuments } from '../../../shared/models/apiService';
-import type { MembershipApplication, MembershipStatus } from '../../../shared/models/types';
-import { useAdminAction, useAdminData } from './adminStore';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { fetchApplicationCounts, fetchApplicationsPage } from '../../../shared/models/adminService';
+import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
+import { fetchMembershipTiers } from '../../../shared/models/apiService';
+import type { MembershipApplication, MembershipTier } from '../../../shared/models/types';
+import { useAdminData, useAdminList } from './adminStore';
 
 export type ApplicationFilter = 'PENDING_REVIEW' | 'APPROVED_FOR_PAYMENT' | 'ACTIVE' | 'REJECTED' | 'all';
 
@@ -14,66 +16,23 @@ export const APPLICATION_FILTERS: { id: ApplicationFilter; label: string }[] = [
   { id: 'all', label: 'All' },
 ];
 
-/** ViewModel for Admin › Applications: vetting queue, document check, approve / decline. */
+/**
+ * ViewModel for Admin › Applications: the vetting queue (table).
+ * Loads one batch of the selected tab at a time (more as you scroll); the
+ * search runs on the server, and the tab counts come from one small request.
+ */
 export const useAdminApplicationsViewModel = () => {
-  const { data: apps, isLoading } = useAdminData<MembershipApplication[]>(fetchApplications, []);
-  const { busy, run } = useAdminAction();
-  const [filter, setFilter] = useState<ApplicationFilter>('PENDING_REVIEW');
+  const [params, setParams] = useSearchParams();
+  const filter = (APPLICATION_FILTERS.some((f) => f.id === params.get('status')) ? params.get('status') : 'PENDING_REVIEW') as ApplicationFilter;
+  const setFilter = (f: ApplicationFilter) => setParams(f === 'PENDING_REVIEW' ? {} : { status: f }, { replace: true });
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [note, setNote] = useState('');
-  const [declining, setDeclining] = useState(false);
-  const [paymentLink, setPaymentLink] = useState<string | null>(null);
+  const q = useDebouncedValue(query.trim(), 300);
 
-  const tiers = getMembershipTiers();
-  const docs = getRequiredDocuments();
+  const list = useAdminList<MembershipApplication>((cursor, signal) => fetchApplicationsPage(filter, q, cursor, signal), [filter, q]);
+  const { data: counts, isLoading: countsLoading } = useAdminData<Record<string, number>>((signal) => fetchApplicationCounts(q, signal), {}, [q]);
+  const { data: tiers } = useAdminData<MembershipTier[]>(() => fetchMembershipTiers(), []);
 
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { all: apps.length };
-    apps.forEach((a) => (c[a.status] = (c[a.status] ?? 0) + 1));
-    return c;
-  }, [apps]);
+  const tierName = (a: MembershipApplication) => tiers.find((t) => t.id === a.tierId)?.name ?? a.tierId;
 
-  const q = query.trim().toLowerCase();
-  const visible = apps.filter(
-    (a) =>
-      (filter === 'all' || a.status === filter) &&
-      (!q || `${a.businessName} ${a.applicant.firstName} ${a.applicant.lastName} ${a.reference} ${a.applicant.email}`.toLowerCase().includes(q)),
-  );
-
-  const selected = apps.find((a) => a.id === selectedId) ?? null;
-  const open = (id: string) => {
-    setSelectedId(id);
-    setNote('');
-    setDeclining(false);
-    setPaymentLink(null);
-  };
-  const close = () => setSelectedId(null);
-
-  const approve = async () => {
-    if (!selected) return;
-    let link: string | null = null;
-    const ok = await run('approve', async () => {
-      link = (await approveApplication(selected.id, note)).paymentLink;
-    }, `${selected.businessName} approved. Payment link sent.`);
-    if (ok) setPaymentLink(link);
-  };
-
-  const decline = async () => {
-    if (!selected) return;
-    const ok = await run('decline', () => rejectApplication(selected.id, note), `${selected.businessName} was notified.`);
-    if (ok) setDeclining(false);
-  };
-
-  const tierOf = (a: MembershipApplication) => tiers.find((t) => t.id === a.tierId);
-  const docLabel = (id: string) => docs.find((d) => d.id === id)?.label ?? id;
-  const statusOf = (a: MembershipApplication): MembershipStatus => a.status;
-
-  return {
-    isLoading, visible, counts, filter, setFilter, query, setQuery,
-    selected, open, close, note, setNote, declining, setDeclining, approve, decline, busy, paymentLink,
-    tierOf, docLabel, statusOf, docs,
-  };
+  return { isLoading: list.isLoading, visible: list.items, more: list, counts, countsLoading, filter, setFilter, query, setQuery, tierName };
 };
-
-export type AdminApplicationsViewModel = ReturnType<typeof useAdminApplicationsViewModel>;

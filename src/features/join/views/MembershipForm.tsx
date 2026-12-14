@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { ArrowLeft, Check, FileCheck2, Loader2, Pencil } from 'lucide-react';
@@ -125,7 +126,7 @@ export const MembershipForm = ({ vm }: { vm: JoinViewModel }) => {
                 ['Contact number', vm.form.values.contactNumber],
                 ['Email', vm.form.values.email],
                 ['Business', vm.businessName],
-                ['Membership tier', vm.selectedTier ? `${vm.selectedTier.name} · ${formatPesoStrict(vm.selectedTier.annualFee)} / year` : '—'],
+                ['Membership tier', vm.selectedTier ? `${vm.selectedTier.name} · ${formatPesoStrict(vm.selectedTier.annualFee)} / year` : 'Not chosen'],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 px-4 py-3">
                   <dt className="text-slate">{k}</dt>
@@ -156,7 +157,15 @@ export const MembershipForm = ({ vm }: { vm: JoinViewModel }) => {
             <label className="mt-6 flex items-start gap-3 rounded-xl border border-line p-4 text-sm text-ink">
               <input type="checkbox" checked={vm.consent} onChange={(e) => vm.setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-royal-600" />
               <span>
-                I consent to PCCI New Marikina collecting and processing my personal information and the documents I uploaded for the purpose of evaluating my membership application, in accordance with the <strong>Data Privacy Act of 2012 (RA 10173)</strong>. I certify that the information I provided is true and correct.
+                I consent to PCCI New Marikina collecting and processing my personal information and the documents I uploaded for the purpose of evaluating my membership application, in accordance with the <strong>Data Privacy Act of 2012 (RA 10173)</strong> and the{' '}
+                <Link to="/privacy" target="_blank" className="font-semibold text-royal-600 underline-offset-4 hover:underline">
+                  Privacy Policy
+                </Link>
+                , and I agree to the{' '}
+                <Link to="/terms" target="_blank" className="font-semibold text-royal-600 underline-offset-4 hover:underline">
+                  Terms and Conditions
+                </Link>
+                . I certify that the information I provided is true and correct.
               </span>
             </label>
             {vm.consentError && <p className="mt-2 text-sm font-medium text-maroon-700" role="alert">{vm.consentError}</p>}

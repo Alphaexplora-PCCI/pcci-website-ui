@@ -5,7 +5,7 @@ import { PlaceholderBadge } from './PlaceholderBadge';
 import { eventRateLabel as rateLabel } from '../utils/format';
 
 const dateParts = (ev: ChamberEvent) => {
-  if (!ev.date) return { m: 'TBA', d: '—', w: '' };
+  if (!ev.date) return { m: 'TBA', d: '?', w: '' };
   const dt = new Date(`${ev.date}T00:00:00`);
   return {
     m: dt.toLocaleDateString('en-PH', { month: 'short' }),

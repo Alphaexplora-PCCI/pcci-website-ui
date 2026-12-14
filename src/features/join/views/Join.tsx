@@ -13,7 +13,7 @@ export const Join = memo(() => {
       <PageHeader
         crumb="Apply for membership"
         title="Apply for membership"
-        intro="Open to Marikina enterprises of every size and to professionals who support local business. Applications are reviewed first — you pay only once approved."
+        intro="Open to Marikina enterprises of every size and to professionals who support local business. Applications are reviewed first, and you pay only once approved."
         nextBg="var(--color-surface)"
       >
         <p className="text-sm text-white/70">

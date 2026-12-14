@@ -39,7 +39,7 @@ export const Footer = () => {
             </div>
           </div>
           <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/65">
-            {siteConfig.legalName} — the local chapter of the Philippine Chamber of Commerce and Industry serving the
+            {siteConfig.legalName} is the local chapter of the Philippine Chamber of Commerce and Industry serving the
             business community of Marikina City.
           </p>
           <p className="mt-5 text-sm font-semibold text-gold-400">
@@ -101,7 +101,15 @@ export const Footer = () => {
       <div className="border-t border-white/10">
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-5 pt-6 pb-2 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <span>© {year} {siteConfig.legalName} All rights reserved.</span>
-          <span>Personal data is handled in accordance with the Data Privacy Act of 2012 (RA 10173).</span>
+          <span className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link to="/privacy" className="hover:text-white hover:underline">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="hover:text-white hover:underline">
+              Terms and Conditions
+            </Link>
+            <span>Personal data is handled in accordance with the Data Privacy Act of 2012 (RA 10173).</span>
+          </span>
         </div>
         <div className="mx-auto w-full max-w-[1200px] px-5 pb-6 text-xs text-white/45 sm:px-8">
           Powered by{' '}

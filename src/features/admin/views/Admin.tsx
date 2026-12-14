@@ -1,129 +1,164 @@
 import { memo, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
-import { ArrowUpRight, CheckCircle2, LogOut, TriangleAlert, X } from 'lucide-react';
+import { Link, Navigate, NavLink, Route, Routes, useParams } from 'react-router';
+import { X } from 'lucide-react';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
 import { useAdminShellViewModel } from '../viewModels/useAdminShellViewModel';
 import { Seal } from '../../../shared/components/Seal';
 import { AdminLogin } from './AdminLogin';
 import { AdminDashboard } from './AdminDashboard';
 import { AdminApplications } from './AdminApplications';
+import { AdminApplicationReview } from './AdminApplicationReview';
 import { AdminPayments } from './AdminPayments';
 import { AdminMembers } from './AdminMembers';
+import { AdminContentHub } from './AdminContentHub';
 import { AdminEvents } from './AdminEvents';
 import { AdminEventManage } from './AdminEventManage';
-import { AdminContent } from './AdminContent';
+import { AdminEventWizard } from './AdminEventWizard';
+import { AdminContentList } from './AdminContentList';
+import { AdminContentWizard } from './AdminContentWizard';
+import { AdminEmailChanges } from './AdminEmailChanges';
+
+/** /admin/content/events/… → /admin/events/… */
+const OldEventLink = () => {
+  const rest = useParams()['*'];
+  return <Navigate to={`/admin/events${rest ? `/${rest}` : ''}`} replace />;
+};
 
 /**
- * Admin (Secretariat) panel: one admin role. Shell = Night sidebar on
- * desktop, a top bar + scrolling tab strip on mobile, nested sections.
+ * Admin (Secretariat) panel shell. Page structure follows the ROG CMS
+ * admin; the look is a quiet register: a light sidebar of plain text links
+ * with counts, the seal, and a phone top bar with a Menu drawer.
  */
 export const Admin = memo(() => {
   const vm = useAdminShellViewModel();
-  const { pathname } = useLocation();
-  // Keep the active tab visible in the mobile tab strip.
+
+  // The drawer closes with Escape.
+  const { menuOpen, setMenuOpen } = vm;
   useEffect(() => {
-    document.querySelector('[data-admin-tabs] [aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [pathname]);
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen, setMenuOpen]);
+
   if (!vm.user) return <AdminLogin />;
 
-  return (
-    <div className="min-h-svh bg-paper lg:grid lg:grid-cols-[260px_1fr]">
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-svh flex-col bg-night text-white lg:flex">
-        <Link to="/admin" className="flex items-center gap-3 px-6 pt-7 pb-8">
-          <Seal size={40} />
-          <span className="leading-tight">
-            <span className="block font-display text-lg font-bold">Secretariat</span>
-            <span className="block text-xs text-white/55">PCCI New Marikina</span>
-          </span>
-        </Link>
-        <nav aria-label="Admin" className="flex-1 space-y-0.5 px-3">
-          {vm.nav.map((n) => (
+  const nav = (
+    <nav aria-label="Admin">
+      <ul>
+        {vm.nav.map((n) => (
+          <li key={n.path}>
             <NavLink
-              key={n.path}
               to={n.path}
               end={n.end}
               className={({ isActive }) =>
-                `flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors ${isActive ? 'bg-white text-night' : 'text-white/75 hover:bg-white/8 hover:text-white'}`
+                `relative flex items-baseline justify-between gap-3 py-2 pl-4 text-[15px] transition-colors before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 ${
+                  isActive ? 'font-medium text-adm-strong before:bg-adm-strong' : 'text-adm-muted hover:text-adm-strong before:bg-transparent'
+                }`
               }
             >
               {n.label}
-              {n.badge > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-gold-400 px-1.5 text-xs font-bold text-night tabular-nums">{n.badge}</span>}
+              {n.badge > 0 && <span className="adm-num text-[12px] text-adm-danger-text">{n.badge}</span>}
             </NavLink>
-          ))}
-        </nav>
-        <div className="border-t border-white/10 px-6 py-5 text-sm">
-          <p className="font-semibold">{vm.user.name}</p>
-          <p className="truncate text-white/55">{vm.user.email}</p>
-          <div className="mt-4 flex items-center gap-4">
-            <Link to="/" className="inline-flex items-center gap-1 font-semibold text-gold-400 hover:text-white">
-              View website <ArrowUpRight className="h-4 w-4" />
-            </Link>
-            <button type="button" onClick={vm.signOut} className="inline-flex items-center gap-1.5 font-semibold text-white/70 hover:text-white">
-              <LogOut className="h-4 w-4" /> Log out
-            </button>
-          </div>
-        </div>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+
+  const account = (
+    <div className="text-[13px] leading-relaxed">
+      <p className="text-adm-strong">{vm.user.name}</p>
+      <p className="truncate text-adm-muted">{vm.user.email}</p>
+      <p className="mt-2 flex gap-4">
+        <Link to="/" className="text-adm-text underline decoration-adm-line-strong underline-offset-[3px] hover:decoration-current">
+          View website
+        </Link>
+        <button type="button" onClick={vm.signOut} className="text-adm-text underline decoration-adm-line-strong underline-offset-[3px] hover:decoration-current">
+          Log out
+        </button>
+      </p>
+    </div>
+  );
+
+  return (
+    <div className="admin-ui min-h-svh">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-adm-line bg-adm-ground px-6 py-8 lg:flex">
+        <Link to="/admin" className="flex items-center gap-3">
+          <Seal size={34} />
+          <span className="leading-tight">
+            <span className="adm-head block text-[16px] font-semibold text-adm-strong">PCCI New Marikina</span>
+            <span className="block text-[13px] text-adm-muted">Secretariat</span>
+          </span>
+        </Link>
+        <div className="mt-10 -ml-4 flex-1">{nav}</div>
+        <div className="border-t border-adm-line pt-5">{account}</div>
       </aside>
 
-      {/* Mobile top bar */}
-      <div className="sticky top-0 z-40 bg-night text-white lg:hidden">
+      {/* Phone / tablet top bar + Menu drawer */}
+      <div className="sticky top-0 z-40 border-b border-adm-line bg-adm-ground lg:hidden">
         <div className="flex h-14 items-center justify-between px-5">
           <Link to="/admin" className="flex items-center gap-2.5">
-            <Seal size={30} />
-            <span className="font-display text-base font-bold">Secretariat</span>
+            <Seal size={28} />
+            <span className="adm-head text-[16px] font-semibold text-adm-strong">Secretariat</span>
           </Link>
-          <div className="flex items-center gap-1">
-            <Link to="/" className="grid h-10 w-10 place-items-center rounded-lg text-white/75 hover:text-white" aria-label="View website">
-              <ArrowUpRight className="h-5 w-5" />
-            </Link>
-            <button type="button" onClick={vm.signOut} className="grid h-10 w-10 place-items-center rounded-lg text-white/75 hover:text-white" aria-label="Log out">
-              <LogOut className="h-5 w-5" />
-            </button>
-          </div>
+          <button type="button" onClick={() => vm.setMenuOpen(!vm.menuOpen)} aria-expanded={vm.menuOpen} aria-controls="admin-drawer" className="text-sm text-adm-strong underline decoration-adm-line-strong underline-offset-[3px]">
+            {vm.menuOpen ? 'Close' : 'Menu'}
+            {!vm.menuOpen && vm.nav.some((n) => n.badge > 0) && <span className="adm-num ml-1.5 text-[12px] text-adm-danger-text no-underline">{vm.nav.reduce((s, n) => s + n.badge, 0)}</span>}
+          </button>
         </div>
-        <nav aria-label="Admin" data-admin-tabs className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-2">
-          {vm.nav.map((n) => (
-            <NavLink
-              key={n.path}
-              to={n.path}
-              end={n.end}
-              className={({ isActive }) => `flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold ${isActive ? 'bg-white text-night' : 'text-white/75'}`}
-            >
-              {n.label}
-              {n.badge > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-gold-400 px-1 text-[11px] font-bold text-night">{n.badge}</span>}
-            </NavLink>
-          ))}
-        </nav>
+        <AnimatePresence>
+          {vm.menuOpen && (
+            <motion.div id="admin-drawer" initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden border-t border-adm-line">
+              <div className="space-y-5 px-5 pt-3 pb-5">
+                <div className="-ml-4">{nav}</div>
+                <div className="border-t border-adm-line pt-4">{account}</div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      <div id="admin-main" className="min-w-0">
+      <div id="admin-main" className="min-w-0 lg:pl-64">
         <Routes>
           <Route index element={<AdminDashboard />} />
           <Route path="applications" element={<AdminApplications />} />
+          <Route path="applications/:id" element={<AdminApplicationReview />} />
           <Route path="payments" element={<AdminPayments />} />
           <Route path="members" element={<AdminMembers />} />
+          <Route path="email-changes" element={<AdminEmailChanges />} />
           <Route path="events" element={<AdminEvents />} />
+          <Route path="events/new" element={<AdminEventWizard />} />
           <Route path="events/:id" element={<AdminEventManage />} />
-          <Route path="content" element={<AdminContent />} />
+          <Route path="events/:id/edit" element={<AdminEventWizard />} />
+          <Route path="content" element={<AdminContentHub />} />
+          {/* Events moved out of Manage content into their own tab; old links still work. */}
+          <Route path="content/events/*" element={<OldEventLink />} />
+          <Route path="content/:section" element={<AdminContentList />} />
+          <Route path="content/:section/new" element={<AdminContentWizard />} />
+          <Route path="content/:section/:key" element={<AdminContentWizard />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </div>
 
-      {/* Toast */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] flex justify-center p-4 sm:justify-end sm:p-6" aria-live="polite">
+      {/* Notifications, top right */}
+      <div className="pointer-events-none fixed inset-x-0 top-4 z-[110] flex justify-center px-4 sm:justify-end sm:px-6" aria-live="polite">
         <AnimatePresence>
           {vm.toast && (
             <motion.div
               key={vm.toast.id}
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-              className={`pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl px-4 py-3 text-[15px] shadow-[0_20px_40px_-20px_rgba(10,15,46,0.6)] ${vm.toast.tone === 'error' ? 'bg-maroon-700 text-white' : 'bg-night text-white'}`}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 border border-adm-line-strong border-l-2 bg-adm-panel px-4 py-3 text-sm text-adm-text shadow-[var(--adm-shadow-pop)] ${vm.toast.tone === 'error' ? 'border-l-adm-danger' : 'border-l-adm-success-text'}`}
             >
-              {vm.toast.tone === 'error' ? <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-jade" />}
               <span className="flex-1">{vm.toast.text}</span>
-              <button type="button" onClick={vm.dismissToast} aria-label="Dismiss" className="-mr-1 text-white/60 hover:text-white">
+              <button type="button" onClick={vm.dismissToast} aria-label="Dismiss" className="text-adm-faint hover:text-adm-strong">
                 <X className="h-4 w-4" />
               </button>
             </motion.div>

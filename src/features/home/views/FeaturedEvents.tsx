@@ -1,18 +1,19 @@
 import { useRef } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
-import { useHomeViewModel } from '../viewModels/useHomeViewModel';
+import { useFeaturedEventsViewModel } from '../viewModels/useHomeViewModel';
 import { SectionHeading } from '../../../shared/components/SectionHeading';
 import { EventCard } from '../../../shared/components/EventCard';
 import { CurrentLine } from '../../../shared/components/CurrentLine';
+import { EventCardSkeleton } from '../../../shared/components/Skeleton';
 
 /**
- * ON THE CALENDAR — a cobalt band. Events are ticket stubs on a track that
+ * ON THE CALENDAR, a cobalt band. Events are ticket stubs on a track that
  * bleeds off the right edge (swipe, drag or arrows). On desktop the
  * heading holds on the left.
  */
 export const FeaturedEvents = () => {
-  const { upcoming, isLoadingEvents } = useHomeViewModel();
+  const { upcoming, isLoadingEvents } = useFeaturedEventsViewModel();
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollBy = (dir: 1 | -1) => {
     const el = trackRef.current;
@@ -29,7 +30,7 @@ export const FeaturedEvents = () => {
             dark
             id="featured-events-title"
             title="Where Marikina meets."
-            intro="Seminars, fellowships and general meetings. Members register at member rates — or free — when logged in."
+            intro="Seminars, fellowships and general meetings. Members register at member rates (or free) when logged in."
           />
           <div className="mt-8 flex items-center gap-3">
             <Link to="/events" className="inline-flex items-center gap-2 font-semibold text-gold-400 hover:text-white">
@@ -52,7 +53,11 @@ export const FeaturedEvents = () => {
             className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-5 px-5 pb-2 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mr-[calc(50%-50vw)] lg:ml-0 lg:pl-0"
           >
             {isLoadingEvents
-              ? Array.from({ length: 3 }, (_, i) => <div key={i} className="h-60 w-[86vw] shrink-0 animate-pulse rounded-[22px] bg-white/15 sm:w-[400px]" />)
+              ? Array.from({ length: 3 }, (_, i) => (
+                  <div key={i} aria-hidden className="w-[86vw] shrink-0 sm:w-[400px]">
+                    <EventCardSkeleton />
+                  </div>
+                ))
               : upcoming.map((ev) => (
                   <div key={ev.id} data-card className="w-[86vw] shrink-0 snap-start sm:w-[400px] [&_.bg-paper]:bg-cobalt">
                     <EventCard ev={ev} />

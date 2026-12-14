@@ -21,7 +21,7 @@ const ApplicationTracker = ({ current }: { current: number }) => (
   </ol>
 );
 
-/** Portal overview — adapts to the account's membership status. */
+/** Portal overview, adapts to the account's membership status. */
 export const PortalOverview = ({ vm }: { vm: PortalViewModel }) => {
   const a = vm.account!;
   return (
@@ -36,7 +36,7 @@ export const PortalOverview = ({ vm }: { vm: PortalViewModel }) => {
 
       {a.status === 'APPROVED_FOR_PAYMENT' && (
         <section className="rounded-2xl border border-royal-600/20 bg-white p-6">
-          <h2 className="text-lg font-bold text-navy-900">Congratulations — your application was approved!</h2>
+          <h2 className="text-lg font-bold text-navy-900">Congratulations! Your application was approved.</h2>
           <p className="mt-1 text-[15px] text-slate">Pay your annual dues to activate your membership, publish your directory profile and unlock your digital member ID.</p>
           <ApplicationTracker current={2} />
           <div className="mt-5"><CTAButton to="/portal/membership" tone="gold">Pay membership dues</CTAButton></div>

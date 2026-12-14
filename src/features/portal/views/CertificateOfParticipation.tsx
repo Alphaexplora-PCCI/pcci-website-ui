@@ -3,7 +3,7 @@ import { Seal } from '../../../shared/components/Seal';
 import { getSiteConfig } from '../../../shared/models/apiService';
 
 /** Printable Certificate of Participation for an attended event. */
-export const CertificateOfParticipation = ({ name, event }: { name: string; event: ChamberEvent }) => (
+export const CertificateOfParticipation = ({ name, event }: { name: string; event: Pick<ChamberEvent, 'title' | 'dateLabel' | 'venue' | 'partners'> }) => (
   <div className="mx-auto max-w-3xl border-[10px] border-double border-gold-500 bg-white p-8 text-center sm:p-12">
     <Seal size={80} className="mx-auto" />
     <p className="mt-4 text-sm font-semibold tracking-[0.2em] text-slate uppercase">{getSiteConfig().legalName}</p>

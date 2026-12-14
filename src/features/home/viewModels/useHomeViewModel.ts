@@ -1,7 +1,6 @@
-import { useMemo } from 'react';
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
-import { fetchAffiliates, fetchAlbums, fetchArticles, fetchEvents, fetchMembers, fetchStats, getSiteConfig } from '../../../shared/models/apiService';
-import type { Affiliate, Album, Article, ChamberEvent, Member, Stat } from '../../../shared/models/types';
+import { fetchAffiliates, fetchFeaturedMembers, fetchHomePhotos, fetchLatestArticles, fetchStats, fetchUpcomingEvents, getSiteConfig } from '../../../shared/models/apiService';
+import type { Affiliate, Article, ChamberEvent, Member, Stat } from '../../../shared/models/types';
 
 export interface QuickAction {
   id: 'join' | 'events' | 'directory' | 'renew';
@@ -29,61 +28,67 @@ const JOIN_STEPS: TitledPoint[] = [
   { title: 'Welcome aboard', body: 'Your profile goes live in the directory and your digital member ID unlocks.' },
 ];
 
-/**
- * ViewModel for the Home page. Each section calls this hook for the slice
- * it needs; reads are cached in the Model layer, so data loads once.
+const QUICK_ACTIONS: QuickAction[] = [
+  { id: 'join', title: 'Apply for membership', body: 'Submit your application and documents online. Pay only after approval.', to: '/join', cta: 'Start application' },
+  { id: 'events', title: 'Register for an event', body: 'Member rates apply automatically when you’re logged in.', to: '/events', cta: 'See upcoming events' },
+  { id: 'directory', title: 'Find a member business', body: 'Search by industry, barangay or business type.', to: '/members', cta: 'Open the directory' },
+  { id: 'renew', title: 'Renew your membership', body: 'Already a member? Log in and pay your annual dues online.', to: '/portal/membership', cta: 'Renew now' },
+];
+
+/** How many items each home section shows (and fetches). */
+const HOME = { events: 4, members: 6, news: 3 } as const;
+
+/*
+ * Home page ViewModels, one per section, so a section loads only its own
+ * data, and (as the page wraps the lower sections in WhenVisible) only when
+ * the visitor scrolls near it. Each asks the API for just the few items it
+ * shows, not whole lists.
  */
+
+/** Fixed text and figures: hero, quick actions, about snapshot, join steps. */
 export const useHomeViewModel = () => {
-  const siteConfig = getSiteConfig();
-  const stats = useAsyncResource<Stat[]>(fetchStats, []);
-  const events = useAsyncResource<ChamberEvent[]>(fetchEvents, []);
-  const members = useAsyncResource<Member[]>(fetchMembers, []);
-  const affiliates = useAsyncResource<Affiliate[]>(fetchAffiliates, []);
-  const articles = useAsyncResource<Article[]>(fetchArticles, []);
-  const albums = useAsyncResource<Album[]>(fetchAlbums, []);
-
-  const upcoming = useMemo(
-    () => events.data.filter((e) => e.status === 'upcoming').sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')),
-    [events.data],
-  );
-  const featuredMembers = useMemo(() => members.data.filter((m) => m.featured).slice(0, 6), [members.data]);
-  // Published articles first; samples only fill remaining slots.
-  const latestNews = useMemo(
-    () => [...articles.data.filter((a) => !a.isPlaceholder), ...articles.data.filter((a) => a.isPlaceholder)].slice(0, 3),
-    [articles.data],
-  );
-
-  // The first three gallery photos (albums are ordered newest-first) for the "in person" section.
-  const communityPhotos = useMemo(
-    () =>
-      albums.data
-        .flatMap((a) => a.photos.filter((p) => p.src).map((p) => ({ src: p.src as string, caption: p.caption, album: a.title, date: a.date })))
-        .slice(0, 3),
-    [albums.data],
-  );
-
-  const quickActions: QuickAction[] = [
-    { id: 'join', title: 'Apply for membership', body: 'Submit your application and documents online. Pay only after approval.', to: '/join', cta: 'Start application' },
-    { id: 'events', title: 'Register for an event', body: 'Member rates apply automatically when you’re logged in.', to: '/events', cta: 'See upcoming events' },
-    { id: 'directory', title: 'Find a member business', body: 'Search by industry, barangay or business type.', to: '/members', cta: 'Open the directory' },
-    { id: 'renew', title: 'Renew your membership', body: 'Already a member? Log in and pay your annual dues online.', to: '/portal/membership', cta: 'Renew now' },
-  ];
-
+  const stats = useAsyncResource<Stat[]>(() => fetchStats(), []);
   return {
-    siteConfig,
+    siteConfig: getSiteConfig(),
     stats: stats.data,
     statsArePlaceholder: stats.data.some((s) => s.isPlaceholder),
-    quickActions,
-    upcoming,
-    featuredMembers,
-    affiliates: affiliates.data,
-    latestNews,
-    isLoadingEvents: events.isLoading,
-    communityPhotos,
-    membersPhoto: communityPhotos[1] ?? communityPhotos[0] ?? null,
+    quickActions: QUICK_ACTIONS,
     aboutPoints: ABOUT_POINTS,
     joinSteps: JOIN_STEPS,
   };
+};
+
+/** The next few events. */
+export const useFeaturedEventsViewModel = () => {
+  const events = useAsyncResource<ChamberEvent[]>((signal) => fetchUpcomingEvents(HOME.events, signal), []);
+  return { upcoming: events.data, isLoadingEvents: events.isLoading };
+};
+
+/** Members featured by the Secretariat, plus one community photo beside them. */
+export const useFeaturedMembersViewModel = () => {
+  const members = useAsyncResource<Member[]>((signal) => fetchFeaturedMembers(HOME.members, signal), []);
+  const photos = useAsyncResource(() => fetchHomePhotos(), []);
+  return { featuredMembers: members.data, membersPhoto: photos.data[1] ?? photos.data[0] ?? null };
+};
+
+/** The latest articles; published ones before samples. */
+export const useLatestNewsViewModel = () => {
+  // A few extra, so samples can step aside for real articles.
+  const articles = useAsyncResource<Article[]>((signal) => fetchLatestArticles(HOME.news * 2, signal), []);
+  const latestNews = [...articles.data.filter((a) => !a.isPlaceholder), ...articles.data.filter((a) => a.isPlaceholder)].slice(0, HOME.news);
+  return { latestNews };
+};
+
+/** Partner logos strip. */
+export const useAffiliatesStripViewModel = () => {
+  const affiliates = useAsyncResource<Affiliate[]>(() => fetchAffiliates(), []);
+  return { affiliates: affiliates.data };
+};
+
+/** The first three gallery photos, for the "in person" section. */
+export const useCommunityPhotosViewModel = () => {
+  const photos = useAsyncResource(() => fetchHomePhotos(), []);
+  return { communityPhotos: photos.data };
 };
 
 export type HomeViewModel = ReturnType<typeof useHomeViewModel>;

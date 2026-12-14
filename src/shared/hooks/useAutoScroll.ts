@@ -5,7 +5,7 @@ interface MarqueeRefs {
   container: RefObject<HTMLElement | null>;
   /** The moving row that holds every copy of the set. */
   track: RefObject<HTMLElement | null>;
-  /** The first copy of the set — measured to know when to loop. */
+  /** The first copy of the set, measured to know when to loop. */
   set: RefObject<HTMLElement | null>;
 }
 

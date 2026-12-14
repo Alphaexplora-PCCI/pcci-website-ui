@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ──────────────────────────────────────────────────────────────
-   PCCI New Marikina — design tokens (v4 "The Current")
+   PCCI New Marikina, design tokens (v4 "The Current")
    See BRAND.md for usage rules. Legacy token names (navy, royal,
    green, surface…) are kept and re-pointed at the new palette so
    every existing screen picks it up.
@@ -34,10 +34,10 @@
   --color-green-700: #0b7a58;
   --color-green-50: #e2f6ee;
 
-  /* Brick Coral — spark only */
+  /* Brick Coral, spark only */
   --color-coral: #ff5b3a;
 
-  /* Seal Maroon — errors */
+  /* Seal Maroon, errors */
   --color-maroon-700: #b42332;
 
   /* Neutrals */
@@ -52,6 +52,146 @@
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+
+/* ============================================================
+   ADMIN (Secretariat) theme, layout modelled on the ROG CMS
+   admin, coloured with PCCI's cobalt/gold. Scoped to .admin-ui,
+   light by default, dark when the computer asks for it.
+   ============================================================ */
+@theme inline {
+  --color-adm-ground: var(--adm-ground);
+  --color-adm-panel: var(--adm-panel);
+  --color-adm-subtle: var(--adm-subtle);
+  --color-adm-line-soft: var(--adm-line-soft);
+  --color-adm-line: var(--adm-line);
+  --color-adm-line-strong: var(--adm-line-strong);
+  --color-adm-strong: var(--adm-strong);
+  --color-adm-text: var(--adm-text);
+  --color-adm-muted: var(--adm-muted);
+  --color-adm-faint: var(--adm-faint);
+  --color-adm-primary: var(--adm-primary);
+  --color-adm-primary-hover: var(--adm-primary-hover);
+  --color-adm-on-primary: var(--adm-on-primary);
+  --color-adm-accent: var(--adm-accent);
+  --color-adm-primary-text: var(--adm-primary-text);
+  --color-adm-primary-soft: var(--adm-primary-soft);
+  --color-adm-primary-line: var(--adm-primary-line);
+  --color-adm-success-soft: var(--adm-success-soft);
+  --color-adm-success-text: var(--adm-success-text);
+  --color-adm-warning-soft: var(--adm-warning-soft);
+  --color-adm-warning-text: var(--adm-warning-text);
+  --color-adm-danger-soft: var(--adm-danger-soft);
+  --color-adm-danger-text: var(--adm-danger-text);
+  --color-adm-danger: var(--adm-danger);
+}
+
+.admin-ui {
+  /* Secretariat panel: paper, ink and one blue. Quiet on purpose, an
+     office tool, set like a printed register. One typeface throughout:
+     IBM Plex Sans, loaded only by the admin chunk. */
+  color-scheme: light;
+  --adm-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --adm-ground: #f2efe7;
+  --adm-panel: #fffefb;
+  --adm-subtle: #efebe1;
+  --adm-line-soft: #e7e1d4;
+  --adm-line: #dcd5c6;
+  --adm-line-strong: #b9b1a1;
+  --adm-strong: #151514;
+  --adm-text: #2a2a28;
+  --adm-muted: #6c6a64;
+  --adm-faint: #9a978f;
+  --adm-primary: #1d1d1b;
+  --adm-on-primary: #f6f3ec;
+  --adm-primary-hover: #233db8;
+  --adm-primary-text: #233db8;
+  --adm-primary-soft: #e8e9f3;
+  --adm-primary-line: #b9c0e3;
+  --adm-accent: #233db8;
+  --adm-success-soft: #e6efe6;
+  --adm-success-text: #2f6b3f;
+  --adm-warning-soft: #f5ecd6;
+  --adm-warning-text: #85590c;
+  --adm-danger-soft: #f5e3e1;
+  --adm-danger-text: #a3262f;
+  --adm-danger: #a3262f;
+  --adm-focus: #233db8;
+  --adm-shadow: none;
+  --adm-shadow-pop: 0 18px 40px -20px rgb(21 21 20 / 0.35);
+  background: var(--adm-ground);
+  color: var(--adm-text);
+  font-family: var(--adm-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  .admin-ui {
+    color-scheme: dark;
+    --adm-ground: #18181a;
+    --adm-panel: #1d1d20;
+    --adm-subtle: #232326;
+    --adm-line-soft: #2a2a2e;
+    --adm-line: #333338;
+    --adm-line-strong: #4a4a50;
+    --adm-strong: #f3f0e8;
+    --adm-text: #dcd9d1;
+    --adm-muted: #9b988f;
+    --adm-faint: #6f6d68;
+    --adm-primary: #ece8de;
+    --adm-on-primary: #18181a;
+    --adm-primary-hover: #b8c3ef;
+    --adm-primary-text: #a9b6ea;
+    --adm-primary-soft: #26283a;
+    --adm-primary-line: #3d4266;
+    --adm-accent: #a9b6ea;
+    --adm-success-soft: #1f2a22;
+    --adm-success-text: #8fbf98;
+    --adm-warning-soft: #2c261a;
+    --adm-warning-text: #d6b46e;
+    --adm-danger-soft: #2e1f1f;
+    --adm-danger-text: #e09a96;
+    --adm-danger: #c9545b;
+    --adm-focus: #a9b6ea;
+    --adm-shadow-pop: 0 18px 40px -20px rgb(0 0 0 / 0.7);
+  }
+}
+
+.admin-ui h1, .admin-ui h2, .admin-ui h3 {
+  font-family: var(--adm-sans);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.admin-ui input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.admin-ui ::selection { background: rgb(35 61 184 / 0.2); }
+.admin-ui :focus-visible { outline: 2px solid var(--adm-focus); outline-offset: 2px; border-radius: 2px; }
+.admin-ui mark { background: rgb(35 61 184 / 0.14); color: inherit; border-bottom: 1px solid var(--adm-accent); }
+
+@layer components {
+.adm-input {
+  width: 100%;
+  min-height: 38px;
+  border-radius: 3px;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+  color: var(--adm-text);
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  outline: none;
+  transition: border-color 120ms, box-shadow 120ms;
+}
+.adm-input::placeholder { color: var(--adm-faint); }
+.adm-input:hover { border-color: var(--adm-muted); }
+.adm-input:focus { border-color: var(--adm-accent); box-shadow: 0 0 0 1px var(--adm-accent); }
+.adm-input[aria-invalid="true"] { border-color: var(--adm-danger); box-shadow: 0 0 0 1px var(--adm-danger); }
+.adm-panel { background: var(--adm-panel); border: 1px solid var(--adm-line); border-radius: 6px; }
+.adm-sigma { font-size: 12px; font-weight: 500; color: var(--adm-muted); }
+.adm-num { font-variant-numeric: tabular-nums; }
+.adm-head { font-weight: 600; letter-spacing: -0.015em; }
+}
+
 
 @layer base {
   html {
@@ -152,7 +292,46 @@
   }
 }
 
+/* Skeleton placeholders: grey shapes in the layout of the content that is
+   loading, with a soft light sweeping across (LinkedIn-style). */
+.skel {
+  --skel-base: rgb(10 15 46 / 0.07);
+  --skel-shine: rgb(255 255 255 / 0.6);
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--skel-base);
+}
+.skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--skel-shine), transparent);
+  animation: skel-shimmer 1.5s ease-in-out infinite;
+}
+.skel-on-dark .skel,
+.skel.skel-on-dark {
+  --skel-base: rgb(255 255 255 / 0.1);
+  --skel-shine: rgb(255 255 255 / 0.12);
+}
+.admin-ui .skel {
+  --skel-base: var(--adm-line-soft);
+  --skel-shine: color-mix(in srgb, var(--adm-panel) 65%, transparent);
+  border-radius: 4px;
+}
+@keyframes skel-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .skel::after {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {

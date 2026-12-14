@@ -6,6 +6,7 @@ import { MemberRow } from '../../../shared/components/MemberRow';
 import { MemberLogo } from '../../../shared/components/MemberLogo';
 import { CTAButton } from '../../../shared/components/CTAButton';
 import { Notice } from '../../../shared/components/Notice';
+import { PanelSkeleton } from '../../../shared/components/Skeleton';
 
 const Err = ({ msg }: { msg?: string }) => (msg ? <span className="mt-1 block text-sm font-medium text-maroon-700">{msg}</span> : null);
 
@@ -23,7 +24,7 @@ export const PortalProfile = () => {
       </section>
     );
 
-  if (vm.isLoading || !vm.draft || !vm.member) return <div className="h-96 animate-pulse rounded-2xl bg-white" />;
+  if (vm.isLoading || !vm.draft || !vm.member) return <PanelSkeleton rows={5} />;
   const d = vm.draft;
 
   return (
@@ -51,10 +52,10 @@ export const PortalProfile = () => {
           <div>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-surface">
               <ImagePlus className="h-4 w-4" /> Upload logo
-              <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" className="sr-only" onChange={(e) => vm.setLogo(e.target.files?.[0] ?? null)} />
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => vm.setLogo(e.target.files?.[0] ?? null)} />
             </label>
             {d.logoUrl && <button type="button" onClick={() => vm.setLogo(null)} className="ml-3 text-sm font-semibold text-slate hover:text-maroon-700">Remove</button>}
-            <p className="mt-1 text-xs text-slate">Square PNG, JPG, SVG or WebP · up to 2 MB</p>
+            <p className="mt-1 text-xs text-slate">Square PNG, JPG or WebP · up to 2 MB</p>
             <Err msg={vm.errors.logoUrl} />
           </div>
         </div>
@@ -137,7 +138,8 @@ export const PortalProfile = () => {
           <CTAButton type="submit" tone="navy" disabled={vm.status === 'saving'} icon={vm.status === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}>
             {vm.status === 'saving' ? 'Saving…' : 'Save changes'}
           </CTAButton>
-          {vm.status === 'saved' && <span className="text-sm font-semibold text-green-700" role="status">Saved — your public profile is updated.</span>}
+          {vm.status === 'saved' && <span className="text-sm font-semibold text-green-700" role="status">Saved. Your public profile is updated.</span>}
+          {vm.saveError && <span className="text-sm font-semibold text-maroon-700" role="alert">{vm.saveError}</span>}
         </div>
       </form>
 

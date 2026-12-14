@@ -41,7 +41,7 @@ export const PaymentLink = memo(() => {
         </aside>
         <section className="rounded-2xl border border-line bg-white p-6 sm:p-8 lg:col-span-7">
           <h2 className="mb-6 text-2xl font-bold text-navy-900">Pay annual dues</h2>
-          <DuesPaymentPanel dues={vm.dues} doneAction={<CTAButton to={vm.isSignedIn ? '/portal' : '/login?next=/portal'} tone="navy">Go to Member Portal</CTAButton>} />
+          <DuesPaymentPanel dues={vm.dues} doneAction={<CTAButton to="/portal" tone="navy">Go to Member Portal</CTAButton>} />
         </section>
       </div>
     </div>

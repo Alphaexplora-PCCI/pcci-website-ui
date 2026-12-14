@@ -20,7 +20,7 @@ interface RiverCutImageProps {
 
 /**
  * A photo cropped by the seal's river curve. The curve deepens and the
- * photo slowly zooms as it scrolls — one of the site's morph effects.
+ * photo slowly zooms as it scrolls, one of the site's morph effects.
  */
 export const RiverCutImage = ({
   src,

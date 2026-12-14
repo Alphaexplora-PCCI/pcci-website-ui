@@ -5,7 +5,7 @@ import { gearPath } from '../utils/morph';
 interface GearProps {
   size?: number | string;
   className?: string;
-  /** Degrees rotated across a full page scroll (keep small — it's a watermark) */
+  /** Degrees rotated across a full page scroll (keep small, it's a watermark) */
   turns?: number;
 }
 

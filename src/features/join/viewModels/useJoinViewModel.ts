@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
 import { useRegistrantForm } from '../../../shared/hooks/useRegistrantForm';
-import { fetchPillars, getMembershipTiers, getRequiredDocuments, submitMembershipApplication } from '../../../shared/models/apiService';
+import { useMembershipTiers } from '../../../shared/hooks/useMembershipTiers';
+import { fetchPillars, getRequiredDocuments, submitMembershipApplication } from '../../../shared/models/apiService';
+import { errorMessage } from '../../../shared/models/http';
 import type { MembershipApplication, Pillar, RequiredDocumentId, TierId } from '../../../shared/models/types';
 import { validateUpload } from '../../../shared/utils/validation';
 
@@ -15,7 +17,7 @@ const STEP_ORDER: JoinStep[] = ['applicant', 'documents', 'review', 'done'];
  */
 export const useJoinViewModel = () => {
   const { data: pillars } = useAsyncResource<Pillar[]>(fetchPillars, []);
-  const tiers = getMembershipTiers();
+  const { tiers } = useMembershipTiers();
   const requiredDocuments = getRequiredDocuments();
 
   const form = useRegistrantForm();
@@ -87,8 +89,8 @@ export const useJoinViewModel = () => {
       const app = await submitMembershipApplication(form.values, businessName.trim(), tierId, documents);
       setApplication(app);
       setStep('done');
-    } catch {
-      setSubmitError('We couldn’t submit your application. Please try again.');
+    } catch (e) {
+      setSubmitError(errorMessage(e, 'We couldn’t submit your application. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }

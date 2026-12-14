@@ -1,3 +1,4 @@
+import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
 import { memo } from 'react';
 import { Link } from 'react-router';
 import { Download, Loader2, Lock, Search } from 'lucide-react';
@@ -7,6 +8,7 @@ import { Notice } from '../../../shared/components/Notice';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { formatDate } from '../../../shared/utils/format';
 import { LedgerItem, LedgerList } from '../../../shared/components/Ledger';
+import { LedgerSkeleton } from '../../../shared/components/Skeleton';
 
 /** Resource & Download Center: public and member-only files. */
 export const Resources = memo(() => {
@@ -53,10 +55,10 @@ export const Resources = memo(() => {
             to download them.
           </Notice>
         )}
-        {vm.isPlaceholder && <Notice tone="sample" className="mt-3">File list is sample data — the Secretariat will upload the actual documents.</Notice>}
+        {vm.isPlaceholder && <Notice tone="sample" className="mt-3">File list is sample data. The Secretariat will upload the actual documents.</Notice>}
 
         {vm.isLoading ? (
-          <div className="mt-6 space-y-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/60" />)}</div>
+          <LedgerSkeleton count={4} aside label="Loading files" className="mt-6" />
         ) : vm.resources.length === 0 ? (
           <div className="mt-6"><EmptyState title="No files found" body="Try another search or category." /></div>
         ) : (
@@ -103,6 +105,7 @@ export const Resources = memo(() => {
             })}
           </LedgerList>
         )}
+        <LoadMoreSentinel list={vm.more} />
       </div>
     </div>
   );

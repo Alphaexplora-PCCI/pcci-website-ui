@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { memo } from 'react';
 import { Loader2, Send } from 'lucide-react';
 import { useContactViewModel, SUBJECTS } from '../viewModels/useContactViewModel';
@@ -20,10 +21,10 @@ export const Contact = memo(() => {
 
   return (
     <div className="w-full bg-surface">
-      <PageHeader crumb="Contact" title="Get in touch with the chamber" intro="Questions about membership, events, sponsorships or advocacy concerns — send us a message and the Secretariat will respond." nextBg="var(--color-surface)" />
+      <PageHeader crumb="Contact" title="Get in touch with the chamber" intro="Questions about membership, events, sponsorships or advocacy concerns? Send us a message and the Secretariat will respond." nextBg="var(--color-surface)" />
       <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-5 pb-24 pt-4 sm:px-8 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
-          {/* Contact details as a ruled ledger — no icon tiles */}
+          {/* Contact details as a ruled ledger, no icon tiles */}
           <dl className="border-b border-night/15">
             {items.map((it) => (
               <div key={it.label} className="grid grid-cols-[5rem_1fr] sm:grid-cols-[6.5rem_1fr] gap-4 border-t border-night/15 py-4">
@@ -73,7 +74,7 @@ export const Contact = memo(() => {
             {vm.status === 'sent' ? (
               <div>
                 <Notice tone="success">
-                  <p className="font-semibold">Thank you — your inquiry has been sent.</p>
+                  <p className="font-semibold">Thank you. Your inquiry has been sent.</p>
                   <p className="mt-1 text-slate">Reference no. <span className="font-semibold text-ink">{vm.reference}</span>. The Secretariat will reply to {vm.values.email}.</p>
                 </Notice>
                 <div className="mt-5"><CTAButton tone="outline" onClick={vm.reset} icon={false}>Send another message</CTAButton></div>
@@ -118,7 +119,12 @@ export const Contact = memo(() => {
                 </div>
                 <label className="mt-5 flex items-start gap-3 text-sm text-slate">
                   <input type="checkbox" checked={vm.consent} onChange={(e) => vm.setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-royal-600" />
-                  <span>I consent to PCCI New Marikina processing my personal information to respond to this inquiry, in accordance with the Data Privacy Act of 2012 (RA 10173).</span>
+                  <span>I consent to PCCI New Marikina processing my personal information to respond to this inquiry, in accordance with the Data Privacy Act of 2012 (RA 10173) and the{' '}
+                    <Link to="/privacy" target="_blank" className="font-semibold text-royal-600 underline-offset-4 hover:underline">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </span>
                 </label>
                 <Err msg={vm.errors.consent} />
                 <div className="mt-6">

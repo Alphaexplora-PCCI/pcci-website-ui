@@ -8,7 +8,7 @@ const HOW = [
   { t: 'Membership activated', b: 'Your directory profile and digital member ID go live.' },
 ];
 
-/** A titled, numbered list on thin rules — no cards, no icon tiles. */
+/** A titled, numbered list on thin rules, no cards, no icon tiles. */
 const RuledList = ({ title, items, note }: { title: string; items: { t: string; b: string }[]; note?: React.ReactNode }) => (
   <section>
     <h2 className="font-display text-2xl font-extrabold text-night">{title}</h2>

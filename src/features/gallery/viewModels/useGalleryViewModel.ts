@@ -1,26 +1,30 @@
-import { useMemo, useState } from 'react';
-import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
-import { fetchAlbums } from '../../../shared/models/apiService';
+import { useState } from 'react';
+import { useInfiniteList } from '../../../shared/hooks/useInfiniteList';
+import { fetchAlbumsPage } from '../../../shared/models/apiService';
 import type { Album, AlbumCategory } from '../../../shared/models/types';
 
 export type AlbumFilter = AlbumCategory | 'All';
 const CATEGORIES: AlbumFilter[] = ['All', 'Networking Nights', 'Induction Ceremonies', 'Outreach', 'Seminars'];
 
-/** ViewModel for the Media Gallery. */
+/** ViewModel for the Media Gallery: albums of one category, a batch at a time. */
 export const useGalleryViewModel = () => {
-  const { data: albums, isLoading } = useAsyncResource<Album[]>(fetchAlbums, []);
   const [category, setCategory] = useState<AlbumFilter>('All');
+  const list = useInfiniteList<Album>((cursor, signal) => fetchAlbumsPage(category === 'All' ? null : category, cursor, signal), [category], {
+    errorMessage: 'Could not load the gallery.',
+  });
+  const albums = list.items;
+  const isLoading = list.isLoading;
   const [openId, setOpenId] = useState<string | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);
 
-  const filtered = useMemo(() => albums.filter((a) => category === 'All' || a.category === category), [albums, category]);
   const openAlbum = albums.find((a) => a.id === openId) ?? null;
 
   return {
     categories: CATEGORIES,
     category,
     setCategory,
-    albums: filtered,
+    albums,
+    more: list,
     isLoading,
     openAlbum,
     photoIndex,

@@ -1,3 +1,4 @@
+import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
 import { memo } from 'react';
 import { ChevronLeft, ChevronRight, ImageIcon, Images } from 'lucide-react';
 import { useGalleryViewModel } from '../viewModels/useGalleryViewModel';
@@ -6,6 +7,7 @@ import { Modal } from '../../../shared/components/Modal';
 import { PlaceholderBadge } from '../../../shared/components/PlaceholderBadge';
 import { Reveal } from '../../../shared/components/Reveal';
 import { formatDate } from '../../../shared/utils/format';
+import { AlbumSkeleton } from '../../../shared/components/Skeleton';
 
 const PhotoPlaceholder = ({ label }: { label: string }) => (
   <div className="grid h-full w-full place-items-center bg-navy-900 text-center text-white/40">
@@ -50,10 +52,10 @@ export const Gallery = memo(() => {
           ))}
         </div>
 
-        {/* A staggered photo wall (CSS columns) — each album keeps its own shape */}
+        {/* A staggered photo wall (CSS columns), each album keeps its own shape */}
         <div className="mt-10 columns-1 gap-6 sm:columns-2 lg:columns-3">
           {vm.isLoading
-            ? Array.from({ length: 3 }, (_, i) => <div key={i} className="mb-6 aspect-[4/3] animate-pulse rounded-[22px] bg-white/60" />)
+            ? Array.from({ length: 3 }, (_, i) => <AlbumSkeleton key={i} />)
             : vm.albums.map((a, i) => (
                 <Reveal key={a.id} delay={(i % 3) * 0.05} className="mb-8 break-inside-avoid">
                   <button type="button" onClick={() => vm.open(a.id)} className="group block w-full text-left">
@@ -85,6 +87,7 @@ export const Gallery = memo(() => {
                 </Reveal>
               ))}
         </div>
+        <LoadMoreSentinel list={vm.more} />
       </div>
 
       <Modal open={Boolean(album)} onClose={vm.close} title={album?.title ?? ''} size="xl">

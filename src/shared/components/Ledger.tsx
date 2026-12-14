@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Reveal } from './Reveal';
 
 /**
- * THE LEDGER — the site's signature list: numbered rows on thin rules.
+ * THE LEDGER, the site's signature list: numbered rows on thin rules.
  * Used for quick actions, members, committees, programmes, partners and
  * files instead of card grids. Linked rows fill with cobalt on hover.
  */

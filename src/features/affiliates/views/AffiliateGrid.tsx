@@ -3,6 +3,9 @@ import type { AffiliateFilter } from '../viewModels/useAffiliatesViewModel';
 import { LedgerItem, LedgerList } from '../../../shared/components/Ledger';
 import { Notice } from '../../../shared/components/Notice';
 import { PlaceholderBadge } from '../../../shared/components/PlaceholderBadge';
+import { LedgerSkeleton } from '../../../shared/components/Skeleton';
+import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
+import type { InfiniteList } from '../../../shared/hooks/useInfiniteList';
 
 interface AffiliateGridProps {
   results: Affiliate[];
@@ -11,10 +14,11 @@ interface AffiliateGridProps {
   onType: (t: AffiliateFilter) => void;
   isLoading: boolean;
   isPlaceholder: boolean;
+  list: InfiniteList<Affiliate>;
 }
 
 /** Filter tabs + partners as a ledger: type, partnership role and what members get. */
-export const AffiliateGrid = ({ results, types, type, onType, isLoading, isPlaceholder }: AffiliateGridProps) => (
+export const AffiliateGrid = ({ results, types, type, onType, isLoading, isPlaceholder, list }: AffiliateGridProps) => (
   <div>
     <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Filter by type">
       {types.map((t) => (
@@ -31,10 +35,10 @@ export const AffiliateGrid = ({ results, types, type, onType, isLoading, isPlace
       ))}
     </div>
 
-    {isPlaceholder && <Notice tone="sample" className="mt-6">Some listings are samples (marked) — partnership details will be confirmed by the Secretariat.</Notice>}
+    {isPlaceholder && <Notice tone="sample" className="mt-6">Some listings are samples (marked). Partnership details will be confirmed by the Secretariat.</Notice>}
 
     {isLoading ? (
-      <div className="mt-8 space-y-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-white/60" />)}</div>
+      <LedgerSkeleton count={4} label="Loading partners" className="mt-8" />
     ) : (
       <LedgerList className="mt-8">
         {results.map((a, i) => (
@@ -51,12 +55,36 @@ export const AffiliateGrid = ({ results, types, type, onType, isLoading, isPlace
           >
             <p className="text-sm font-semibold text-cobalt">{a.type}</p>
             <p className="mt-2 text-ink">{a.partnershipRole}</p>
-            <p className="mt-2">
-              <span className="font-semibold text-night">What members get:</span> {a.memberBenefits.join(' · ')}
-            </p>
+            {a.memberBenefits.length > 0 && (
+              <p className="mt-2">
+                <span className="font-semibold text-night">What members get:</span> {a.memberBenefits.join(' · ')}
+              </p>
+            )}
+            {(a.contactNumber || a.email || a.website) && (
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {a.contactNumber && (
+                  <a href={`tel:${a.contactNumber}`} className="font-semibold text-royal-600 underline-offset-4 hover:underline">
+                    {a.contactNumber}
+                  </a>
+                )}
+                {a.email && (
+                  <a href={`mailto:${a.email}`} className="font-semibold text-royal-600 underline-offset-4 hover:underline">
+                    {a.email}
+                  </a>
+                )}
+                {a.website && (
+                  <a href={a.website} target="_blank" rel="noreferrer" className="font-semibold text-royal-600 underline-offset-4 hover:underline">
+                    Website
+                  </a>
+                )}
+              </p>
+            )}
           </LedgerItem>
         ))}
       </LedgerList>
     )}
+    {!isLoading && results.length === 0 && !list.error && <p className="mt-8 text-sm text-slate">No partners of this type yet.</p>}
+    {list.error && !results.length && <p className="mt-8 text-sm text-slate">{list.error}</p>}
+    <LoadMoreSentinel list={list} />
   </div>
 );

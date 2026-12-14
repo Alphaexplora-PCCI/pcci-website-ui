@@ -25,8 +25,8 @@ export const PortalMembership = ({ vm }: { vm: PortalViewModel }) => {
         <dl className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div><dt className="text-xs text-slate">Status</dt><dd className="mt-1"><StatusBadge status={a.status} /></dd></div>
           <div><dt className="text-xs text-slate">Tier</dt><dd className="mt-1 font-semibold text-ink">{vm.tier?.name}</dd></div>
-          <div><dt className="text-xs text-slate">Annual dues</dt><dd className="mt-1 font-semibold text-ink">{vm.tier ? formatPesoStrict(vm.tier.annualFee) : '—'}</dd></div>
-          <div><dt className="text-xs text-slate">{a.status === 'EXPIRED' ? 'Expired on' : 'Valid until'}</dt><dd className="mt-1 font-semibold text-ink">{a.expiresOn ? formatDate(a.expiresOn) : '—'}</dd></div>
+          <div><dt className="text-xs text-slate">Annual dues</dt><dd className="mt-1 font-semibold text-ink">{vm.tier ? formatPesoStrict(vm.tier.annualFee) : 'Not set'}</dd></div>
+          <div><dt className="text-xs text-slate">{a.status === 'EXPIRED' ? 'Expired on' : 'Valid until'}</dt><dd className="mt-1 font-semibold text-ink">{a.expiresOn ? formatDate(a.expiresOn) : 'Not set'}</dd></div>
         </dl>
         {a.status === 'PENDING_REVIEW' && <Notice className="mt-5">Your application ({a.applicationRef}) is under review. Payment opens once it’s approved.</Notice>}
         {isActive && !vm.renewalDue && !m.showPay && (
@@ -41,7 +41,7 @@ export const PortalMembership = ({ vm }: { vm: PortalViewModel }) => {
         <section className="rounded-2xl border border-line bg-white p-6 sm:p-8">
           <h2 className="text-lg font-bold text-navy-900">{m.dues.isRenewal ? 'Renew your membership' : 'Pay your membership dues'}</h2>
           <p className="mb-6 mt-1 text-[15px] text-slate">
-            {m.dues.isRenewal ? 'No re-vetting needed — pay to extend your membership by one year.' : 'Your application was approved. Pay to activate your membership.'}
+            {m.dues.isRenewal ? 'No re-vetting needed. Pay to extend your membership by one year.' : 'Your application was approved. Pay to activate your membership.'}
           </p>
           <DuesPaymentPanel dues={m.dues} doneAction={<CTAButton to="/portal" tone="navy">Back to overview</CTAButton>} />
         </section>

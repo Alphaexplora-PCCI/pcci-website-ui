@@ -2,14 +2,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useLenis } from 'lenis/react';
-import { ArrowLeft, Check, CheckCircle2, Clock, Loader2, Minus, Plus, Printer, Receipt, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Loader2, Minus, Plus, Printer, Receipt, X } from 'lucide-react';
 import type { EventDetailViewModel } from '../viewModels/useEventDetailViewModel';
 import { RegistrantFields } from '../../../shared/components/RegistrantFields';
 import { CheckoutPanel, OrderSummary } from '../../../shared/components/CheckoutPanel';
 import { CTAButton } from '../../../shared/components/CTAButton';
 import { TicketCard } from '../../../shared/components/TicketCard';
 import { PrintSheet } from '../../../shared/components/PrintSheet';
-import { ProvisionalReceipt } from '../../../shared/components/ProvisionalReceipt';
+import { ReceiptSheet } from '../../../shared/components/ReceiptSheet';
 import { Notice } from '../../../shared/components/Notice';
 import { useIsDesktop } from '../../../shared/hooks/useMediaQuery';
 import { formatPeso, formatPesoStrict } from '../../../shared/utils/format';
@@ -45,7 +45,6 @@ export const RegistrationDrawer = ({ vm }: { vm: EventDetailViewModel }) => {
     };
   }, [open, lenis, close, printing]);
 
-  const pending = vm.registration?.payment?.status === 'PENDING_VERIFICATION';
   const busyIcon = vm.isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : undefined;
 
   return (
@@ -184,11 +183,11 @@ export const RegistrationDrawer = ({ vm }: { vm: EventDetailViewModel }) => {
                       <button type="button" onClick={() => vm.setStep('details')} className="mb-5 flex items-center gap-1 text-sm font-semibold text-royal-600">
                         <ArrowLeft className="h-4 w-4" /> Back to details
                       </button>
-                      <CheckoutPanel checkout={vm.checkout} items={vm.lineItems} methods={vm.paymentMethods} bankAccount={vm.bankAccount} />
+                      <CheckoutPanel checkout={vm.checkout} items={vm.lineItems} methods={vm.paymentMethods} />
                       {vm.error && <p className="mt-4 text-sm font-semibold text-maroon-700">{vm.error}</p>}
                       <div className="mt-6">
                         <CTAButton tone="gold" size="lg" fullWidth onClick={() => void vm.submitPayment()} disabled={vm.isSubmitting} icon={busyIcon}>
-                          {vm.isSubmitting ? 'Processing…' : vm.checkout.method === 'manual' ? 'Submit proof of payment' : `Pay ${formatPesoStrict(vm.total)}`}
+                          {vm.isSubmitting ? 'Processing…' : `Pay ${formatPesoStrict(vm.total)}`}
                         </CTAButton>
                       </div>
                     </motion.div>
@@ -196,20 +195,13 @@ export const RegistrationDrawer = ({ vm }: { vm: EventDetailViewModel }) => {
 
                   {vm.step === 'done' && vm.registration && (
                     <motion.div key="done" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-5 pb-8">
-                      {pending ? (
-                        <Notice tone="sample">
-                          <p className="flex items-center gap-2 font-semibold"><Clock className="h-4 w-4" /> Registration received — payment pending verification</p>
-                          <p className="mt-1 text-slate">Your QR e-tickets will be released and emailed once the Treasurer verifies your deposit.</p>
-                        </Notice>
-                      ) : (
-                        <div className="flex items-start gap-3">
-                          <CheckCircle2 className="h-9 w-9 shrink-0 text-green-700" />
-                          <div>
-                            <p className="text-xl font-bold text-navy-900">You’re registered, {vm.form.values.firstName}.</p>
-                            <p className="text-[15px] text-slate">Your QR e-tickets have been sent to {vm.form.values.email}. Show them at the entrance for contactless check-in.</p>
-                          </div>
+                      <div className="flex items-start gap-3">
+                        <CheckCircle2 className="h-9 w-9 shrink-0 text-green-700" />
+                        <div>
+                          <p className="text-xl font-bold text-navy-900">You’re registered, {vm.form.values.firstName}.</p>
+                          <p className="text-[15px] text-slate">Your QR e-tickets have been sent to {vm.form.values.email}. Show them at the entrance for contactless check-in.</p>
                         </div>
-                      )}
+                      </div>
                       <p className="text-sm text-slate">Reference no. <span className="font-semibold text-ink">{vm.registration.reference}</span></p>
                       <div className="space-y-3">
                         {vm.registration.tickets.map((t) => (
@@ -218,11 +210,9 @@ export const RegistrationDrawer = ({ vm }: { vm: EventDetailViewModel }) => {
                       </div>
                       {vm.registration.payment && <OrderSummary items={vm.registration.payment.items} title="Payment" />}
                       <div className="grid gap-2 sm:grid-cols-2">
-                        {!pending && (
-                          <CTAButton tone="navy" onClick={() => setPrinting('tickets')} icon={<Printer className="h-4 w-4" />}>Print e-tickets</CTAButton>
-                        )}
+                        <CTAButton tone="navy" onClick={() => setPrinting('tickets')} icon={<Printer className="h-4 w-4" />}>Print e-tickets</CTAButton>
                         {vm.registration.payment && (
-                          <CTAButton tone="outline" onClick={() => setPrinting('receipt')} icon={<Receipt className="h-4 w-4" />}>Provisional receipt</CTAButton>
+                          <CTAButton tone="outline" onClick={() => setPrinting('receipt')} icon={<Receipt className="h-4 w-4" />}>Acknowledgement Receipt</CTAButton>
                         )}
                       </div>
                       {vm.account && (
@@ -242,9 +232,7 @@ export const RegistrationDrawer = ({ vm }: { vm: EventDetailViewModel }) => {
           {vm.registration?.tickets.map((t) => <TicketCard key={t.id} ticket={t} event={ev ?? undefined} />)}
         </div>
       </PrintSheet>
-      <PrintSheet open={printing === 'receipt'} onClose={() => setPrinting(null)} title="Provisional receipt">
-        {vm.registration?.payment && <ProvisionalReceipt payment={vm.registration.payment} />}
-      </PrintSheet>
+      <ReceiptSheet payment={vm.registration?.payment ?? null} open={printing === 'receipt'} onClose={() => setPrinting(null)} />
     </>
   );
 };

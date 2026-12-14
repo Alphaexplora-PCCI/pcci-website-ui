@@ -1,26 +1,31 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
-import { fetchAffiliates } from '../../../shared/models/apiService';
+import { useInfiniteList } from '../../../shared/hooks/useInfiniteList';
+import { fetchAffiliatesPage, fetchContentCategories } from '../../../shared/models/apiService';
 import type { Affiliate, AffiliateType } from '../../../shared/models/types';
 
 export type AffiliateFilter = AffiliateType | 'All';
 
-/** ViewModel for the Affiliates directory. */
+/**
+ * ViewModel for the Affiliates directory: 10 partners at a time (more as the
+ * visitor scrolls), filtered by type in the API. The types come from the
+ * API too, since the Secretariat can add new ones.
+ */
 export const useAffiliatesViewModel = () => {
-  const { data: affiliates, isLoading, error } = useAsyncResource<Affiliate[]>(fetchAffiliates, [], 'Could not load affiliates.');
   const [type, setType] = useState<AffiliateFilter>('All');
-
-  const types = useMemo<AffiliateFilter[]>(() => ['All', ...Array.from(new Set(affiliates.map((a) => a.type)))], [affiliates]);
-  const results = useMemo(() => affiliates.filter((a) => type === 'All' || a.type === type), [affiliates, type]);
+  const list = useInfiniteList<Affiliate>((cursor, signal) => fetchAffiliatesPage(type === 'All' ? null : type, cursor, signal), [type], {
+    errorMessage: 'Could not load affiliates.',
+  });
+  const { data: typeList } = useAsyncResource<string[]>(() => fetchContentCategories('affiliates'), [], 'Could not load the partner types.');
 
   return {
-    affiliates,
-    results,
-    types,
+    results: list.items,
+    list,
+    types: ['All', ...typeList] as AffiliateFilter[],
     type,
     setType,
-    isLoading,
-    error,
-    isPlaceholder: affiliates.some((a) => a.isPlaceholder),
+    isLoading: list.isLoading,
+    error: list.error,
+    isPlaceholder: list.items.some((a) => a.isPlaceholder),
   };
 };

@@ -20,7 +20,7 @@ export const AboutOverview = ({ siteConfig }: { siteConfig: SiteConfig }) => {
             <p>
               PCCI New Marikina is the local chapter of the Philippine Chamber of Commerce and Industry, the country’s
               largest business organisation. Since {siteConfig.founded}, we have brought together the entrepreneurs,
-              executives and professionals of Marikina — the Shoe Capital of the Philippines.
+              executives and professionals of Marikina, the Shoe Capital of the Philippines.
             </p>
             <p>
               We give members a place to meet, learn and speak with one voice: through general membership meetings,

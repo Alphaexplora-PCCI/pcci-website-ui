@@ -2,7 +2,7 @@ import type { Member } from '../models/types';
 import { LedgerItem } from './Ledger';
 import { PlaceholderBadge } from './PlaceholderBadge';
 
-/** A member business as a ledger row — used on Home, the directory and member profiles. */
+/** A member business as a ledger row, used on Home, the directory and member profiles. */
 export const MemberRow = ({ member: m, index, delay }: { member: Member; index: number; delay?: number }) => (
   <LedgerItem index={index} to={`/members/${m.slug}`} title={m.businessName} delay={delay}>
     <p>{m.tagline}</p>

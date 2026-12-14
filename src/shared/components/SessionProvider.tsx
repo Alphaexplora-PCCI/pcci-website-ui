@@ -1,64 +1,73 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { getAccountById, login } from '../models/apiService';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { fetchMyAccount, memberLogin } from '../models/apiService';
+import { getToken, onTokenExpired, setToken } from '../models/http';
 import type { MemberAccount } from '../models/types';
 import { SessionContext, type SessionApi } from '../hooks/useSession';
 
-const KEY = 'pcci.session.v1';
-const readStored = (): string | null => {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-};
-const writeStored = (id: string | null) => {
-  try {
-    if (id) localStorage.setItem(KEY, id);
-    else localStorage.removeItem(KEY);
-  } catch {
-    /* storage unavailable */
-  }
-};
-
-/** Holds the (mock) signed-in member account for the whole app. */
+/** Holds the signed-in member account for the whole app. */
 export const SessionProvider = ({ children }: { children: ReactNode }) => {
-  const [account, setAccount] = useState<MemberAccount | null>(() => {
-    const id = readStored();
-    return id ? getAccountById(id) : null;
-  });
+  const [account, setAccount] = useState<MemberAccount | null>(null);
+  // A saved token is checked with the API before the portal renders.
+  const [isRestoring, setIsRestoring] = useState(() => Boolean(getToken('member')));
   const [isSigningIn, setIsSigningIn] = useState(false);
+
+  useEffect(() => {
+    if (!getToken('member')) return;
+    let alive = true;
+    fetchMyAccount()
+      .then((acc) => alive && setAccount(acc))
+      .catch(() => alive && setToken('member', null))
+      .finally(() => alive && setIsRestoring(false));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // An expired token signs the member out everywhere.
+  useEffect(
+    () =>
+      onTokenExpired((kind) => {
+        if (kind !== 'member') return;
+        setToken('member', null);
+        setAccount(null);
+      }),
+    [],
+  );
 
   const signIn = useCallback(async (email: string, password: string) => {
     setIsSigningIn(true);
     try {
-      const acc = await login(email, password);
+      const { token, account: acc } = await memberLogin(email.trim(), password);
+      setToken('member', token);
       setAccount(acc);
-      writeStored(acc.id);
       return acc;
     } finally {
       setIsSigningIn(false);
     }
   }, []);
 
-  const signInDemo = useCallback((accountId: string) => {
-    const acc = getAccountById(accountId);
+  const adopt = useCallback((token: string, acc: MemberAccount) => {
+    setToken('member', token);
     setAccount(acc);
-    writeStored(acc?.id ?? null);
-    return acc;
   }, []);
 
   const signOut = useCallback(() => {
+    setToken('member', null);
     setAccount(null);
-    writeStored(null);
   }, []);
 
-  const refresh = useCallback(() => {
-    setAccount((a) => (a ? getAccountById(a.id) : null));
+  const refresh = useCallback(async () => {
+    if (!getToken('member')) return;
+    try {
+      setAccount(await fetchMyAccount());
+    } catch {
+      /* keep what we have; an expired token is handled above */
+    }
   }, []);
 
   const value = useMemo<SessionApi>(
-    () => ({ account, isActiveMember: account?.status === 'ACTIVE', isSigningIn, signIn, signInDemo, signOut, refresh }),
-    [account, isSigningIn, signIn, signInDemo, signOut, refresh],
+    () => ({ account, isRestoring, isActiveMember: account?.status === 'ACTIVE', isSigningIn, signIn, adopt, signOut, refresh }),
+    [account, isRestoring, isSigningIn, signIn, adopt, signOut, refresh],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

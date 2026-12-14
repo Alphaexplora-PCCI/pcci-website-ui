@@ -16,7 +16,7 @@ const rise = (delay: number) => ({
 });
 
 /**
- * HERO — Night River. An oversized, off-centre headline whose lines drift
+ * HERO, Night River. An oversized, off-centre headline whose lines drift
  * apart like a current as you scroll, a real photo in the seal's river-cut
  * (the curve deepens on scroll), the first stretch of The Current, and the
  * chamber's numbers set as a ledger row.
@@ -47,7 +47,7 @@ export const HeroSection = () => {
           </h1>
           <motion.p {...rise(0.28)} className="mt-8 max-w-lg text-base leading-relaxed text-white/75 sm:text-lg">
             The Philippine Chamber of Commerce &amp; Industry – New Marikina connects the city’s makers, merchants and
-            institutions — so every enterprise, from micro to large, can grow.
+            institutions, so every enterprise, from micro to large, can grow.
           </motion.p>
           <motion.div {...rise(0.36)} className="mt-9 flex flex-col gap-3 sm:flex-row">
             <CTAButton to="/join" tone="gold" size="lg">

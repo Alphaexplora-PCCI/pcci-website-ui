@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
+import { useMembershipTiers } from '../../../shared/hooks/useMembershipTiers';
 import { useSession } from '../../../shared/hooks/useSession';
-import { getEventById, getMembershipTiers } from '../../../shared/models/apiService';
 import { daysUntil } from '../../../shared/utils/format';
 
 export const PORTAL_NAV = [
@@ -13,20 +13,20 @@ export const PORTAL_NAV = [
 
 /** Shell ViewModel for the Member Portal (shared by all portal sections). */
 export const usePortalViewModel = () => {
-  const { account, refresh, signOut, isActiveMember } = useSession();
-  const tier = useMemo(() => getMembershipTiers().find((t) => t.id === account?.tierId) ?? null, [account?.tierId]);
+  const { account, isRestoring, refresh, signOut, isActiveMember } = useSession();
+  const { tierById } = useMembershipTiers();
+  const tier = tierById(account?.tierId);
   const daysLeft = daysUntil(account?.expiresOn ?? null);
   const renewalDue = account?.status === 'EXPIRED' || (account?.status === 'ACTIVE' && daysLeft !== null && daysLeft <= 30);
 
   const upcomingTickets = useMemo(
     () =>
       (account?.registrations ?? [])
-        .map((r) => ({ ...r, event: getEventById(r.eventId) }))
-        .filter((r) => r.event?.status === 'upcoming'),
+        .filter((r) => r.event?.status === 'upcoming' && !r.event.cancelled),
     [account?.registrations],
   );
 
-  return { account, tier, daysLeft, renewalDue, isActiveMember, refresh, signOut, upcomingTickets, recentPayments: (account?.payments ?? []).slice(0, 3) };
+  return { account, isRestoring, tier, daysLeft, renewalDue, isActiveMember, refresh, signOut, upcomingTickets, recentPayments: (account?.payments ?? []).slice(0, 3) };
 };
 
 export type PortalViewModel = ReturnType<typeof usePortalViewModel>;

@@ -1,10 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { checkInTicket, fetchAdminEvents, fetchEventAttendees, undoCheckIn } from '../../../shared/models/adminService';
-import type { AdminAttendee, AdminEventSummary } from '../../../shared/models/types';
+import { useNavigate, useSearchParams } from 'react-router';
+import {
+  cancelEvent,
+  cancelTicket,
+  checkInTicket,
+  completeEvent,
+  correctTicket,
+  deleteEvent,
+  duplicateEvent,
+  fetchAdminEventSummary,
+  fetchAllAttendees,
+  fetchAllRsvps,
+  fetchAttendeesPage,
+  fetchRsvpsPage,
+  publishEvent,
+  sendRsvpReminders,
+  setEventArchived,
+  setEventSalesPaused,
+  undoCheckIn,
+  type RsvpFilter,
+} from '../../../shared/models/adminService';
+import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
+import type { AdminAttendee, AdminEventDetail, AdminRsvpEntry, ChamberEvent } from '../../../shared/models/types';
 import { downloadCsv } from '../../../shared/utils/csv';
-import { bumpAdmin, useAdminAction, useAdminData } from './adminStore';
+import { bumpAdmin, notify, useAdminAction, useAdminData, useAdminList } from './adminStore';
 
-export type ManageTab = 'attendees' | 'checkin' | 'details';
+export type ManageTab = 'rsvps' | 'attendees' | 'checkin' | 'settings';
 
 export interface ScanResult {
   id: number;
@@ -18,29 +39,149 @@ interface Detector {
 }
 type DetectorCtor = new (opts: { formats: string[] }) => Detector;
 
-/** ViewModel for one event in the admin: attendee list, CSV export, QR check-in. */
-export const useEventManageViewModel = (eventId: string) => {
-  const { data: events, isLoading: loadingEvent } = useAdminData<AdminEventSummary[]>(fetchAdminEvents, []);
-  const summary = events.find((e) => e.event.id === eventId) ?? null;
-  const { data: attendees, isLoading } = useAdminData<AdminAttendee[]>(() => fetchEventAttendees(eventId), [], [eventId]);
-  const { busy, run } = useAdminAction();
-  const [tab, setTab] = useState<ManageTab>('attendees');
-  const [query, setQuery] = useState('');
+const TABS: ManageTab[] = ['rsvps', 'attendees', 'checkin', 'settings'];
 
-  const q = query.trim().toLowerCase();
-  const visible = attendees.filter((a) => !q || `${a.attendeeName} ${a.buyer} ${a.code} ${a.attendeeEmail}`.toLowerCase().includes(q));
-  const checkedIn = attendees.filter((a) => a.status === 'USED').length;
-  const awaitingPayment = attendees.filter((a) => a.status === 'PENDING_PAYMENT').length;
+/**
+ * ViewModel for one event in the admin: the RSVP manager (members-only) or
+ * registrations (public), door check-in by QR camera or typed code (open
+ * from 2 hours before the start), and the event's settings and actions.
+ */
+export const useEventManageViewModel = (eventId: string) => {
+  const navigate = useNavigate();
+  const { data: loaded, isLoading: loadingEvent } = useAdminData<AdminEventDetail | null>((signal) => fetchAdminEventSummary(eventId, signal).catch(() => null), null, [eventId]);
+  const summary = loaded?.event.id === eventId ? loaded : null;
+  const event = summary?.event ?? null;
+  const membersOnly = event?.visibility === 'members';
+  const { busy, run } = useAdminAction();
+
+  const [params, setParams] = useSearchParams();
+  const raw = params.get('tab') as ManageTab | null;
+  const firstTab: ManageTab = membersOnly ? 'rsvps' : 'attendees';
+  const tab: ManageTab = raw && TABS.includes(raw) && (raw !== 'rsvps' || membersOnly) ? raw : firstTab;
+  const setTab = (t: ManageTab) => setParams(t === firstTab ? {} : { tab: t }, { replace: true });
+
+  /* ── Door check-in window: from 2 hours before the start to the end of the event day ── */
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const win = summary?.checkIn ?? null;
+  const opensAt = win?.opensAt ? Date.parse(win.opensAt) : null;
+  const closesAt = win?.closesAt ? Date.parse(win.closesAt) : null;
+  const checkInOpen = opensAt !== null && closesAt !== null && now >= opensAt && now <= closesAt;
+
+  /* ── Attendees (tickets) ─────────────────────────── */
+  const [query, setQuery] = useState('');
+  const q = useDebouncedValue(query.trim(), 300);
+  const list = useAdminList<AdminAttendee>((cursor, signal) => fetchAttendeesPage(eventId, q, cursor, signal), [eventId, q]);
+  const ticketCount = summary?.ticketsSold ?? 0;
+  const checkedIn = summary?.checkedIn ?? 0;
+  const [exporting, setExporting] = useState(false);
 
   const undo = (a: AdminAttendee) => run(`undo-${a.id}`, () => undoCheckIn(a.id), `${a.attendeeName}’s check-in was undone.`);
 
-  const exportCsv = () =>
-    summary &&
-    downloadCsv(
-      `${summary.event.slug}-attendees.csv`,
-      ['Attendee', 'Email', 'Ticket code', 'Rate', 'Status', 'Registered by', 'Buyer email', 'Reference'],
-      attendees.map((a) => [a.attendeeName, a.attendeeEmail, a.code, a.rate, a.status, a.buyer, a.buyerEmail, a.registrationRef]),
-    );
+  const [toCorrect, setToCorrect] = useState<AdminAttendee | null>(null);
+  const [correction, setCorrection] = useState({ name: '', email: '' });
+  const openCorrect = (a: AdminAttendee) => {
+    setToCorrect(a);
+    setCorrection({ name: a.attendeeName, email: a.attendeeEmail });
+  };
+  const saveCorrection = async () => {
+    if (!toCorrect || correction.name.trim().length < 2) return;
+    if (await run('correct', () => correctTicket(toCorrect.id, correction.name, correction.email), 'Ticket corrected.')) setToCorrect(null);
+  };
+
+  const [toCancelTicket, setToCancelTicket] = useState<AdminAttendee | null>(null);
+  const confirmCancelTicket = async () => {
+    if (!toCancelTicket) return;
+    if (await run('cancel-ticket', () => cancelTicket(toCancelTicket.id), `Ticket ${toCancelTicket.code} cancelled. The seat is free again.`)) setToCancelTicket(null);
+  };
+
+  /** Every attendee, fetched only when the button is pressed. */
+  const exportCsv = async () => {
+    if (!event) return;
+    setExporting(true);
+    try {
+      const all = await fetchAllAttendees(eventId);
+      downloadCsv(
+        `${event.slug}-registrations.csv`,
+        ['Attendee', 'Email', 'Ticket code', 'Rate', 'Status', 'Registered by', 'Buyer email', 'Reference'],
+        all.map((a) => [a.attendeeName, a.attendeeEmail, a.code, a.rate, a.status, a.buyer, a.buyerEmail, a.registrationRef]),
+      );
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  /* ── RSVP manager (members-only) ─────────────────── */
+  const [rsvpFilter, setRsvpFilter] = useState<RsvpFilter>('attending');
+  const [rsvpQuery, setRsvpQuery] = useState('');
+  const rq = useDebouncedValue(rsvpQuery.trim(), 300);
+  const rsvpList = useAdminList<AdminRsvpEntry>(
+    (cursor, signal) => (membersOnly ? fetchRsvpsPage(eventId, rsvpFilter, rq, cursor, signal) : Promise.resolve({ items: [], nextCursor: null, total: 0, meta: {} })),
+    [eventId, rsvpFilter, rq, membersOnly],
+  );
+  const remind = () =>
+    run('remind', async () => {
+      const sent = await sendRsvpReminders(eventId);
+      notify(sent ? `Reminder emailed to ${sent} member(s) who haven’t answered.` : 'Everyone has already answered.');
+    });
+  const exportRsvps = async () => {
+    if (!event) return;
+    setExporting(true);
+    try {
+      const all = await fetchAllRsvps(eventId, rsvpFilter);
+      const label = { attending: 'attending', declined: 'not-attending', pending: 'no-reply' }[rsvpFilter];
+      downloadCsv(
+        `${event.slug}-rsvp-${label}.csv`,
+        ['Name', 'Business', 'Member ID', 'Email', 'Answer', 'Answered on', 'Ticket code', 'Checked in'],
+        all.map((r) => [r.name, r.businessName, r.memberId ?? '', r.email, r.response, r.respondedAt ?? '', r.ticketCode ?? '', r.checkedIn ? 'Yes' : 'No']),
+      );
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+  /** The link members open (they sign in to see it). */
+  const invitationLink = event ? `${window.location.origin}/events/${event.slug}` : '';
+  const copyInvitation = async () => {
+    try {
+      await navigator.clipboard.writeText(invitationLink);
+      notify('Invitation link copied. Only active members who sign in can open it.');
+    } catch {
+      notify(invitationLink);
+    }
+  };
+
+  /* ── Lifecycle ───────────────────────────────────── */
+  const publish = () => run('publish', () => publishEvent(eventId), membersOnly ? 'Published. Members can see it now.' : 'Published. It’s on the website now.');
+  const toggleSales = () => event && run('sales', () => setEventSalesPaused(eventId, !event.salesPaused), event.salesPaused ? 'Registration is open again.' : 'Registration paused.');
+  const complete = () => run('complete', () => completeEvent(eventId), 'Marked completed.');
+  const toggleArchive = () => event && run('archive', () => setEventArchived(eventId, !event.archived), event.archived ? 'Restored to the event lists.' : 'Archived.');
+  const duplicate = async () => {
+    let copy: ChamberEvent | null = null;
+    const ok = await run('duplicate', async () => {
+      copy = await duplicateEvent(eventId);
+    }, 'Copied as a draft. Set the new date, then publish.');
+    if (ok && copy) navigate(`/admin/events/${(copy as ChamberEvent).id}?tab=settings`);
+  };
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const confirmCancel = async () => {
+    if (cancelReason.trim().length < 5) return;
+    if (await run('cancel', () => cancelEvent(eventId, cancelReason), 'Event cancelled. Ticket holders were emailed.')) {
+      setCancelOpen(false);
+      setCancelReason('');
+    }
+  };
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const remove = async () => {
+    if (await run('delete', () => deleteEvent(eventId), 'Event deleted.')) navigate('/admin/events', { replace: true });
+  };
 
   /* ── Check-in ─────────────────────────────────────── */
   const [code, setCode] = useState('');
@@ -51,12 +192,17 @@ export const useEventManageViewModel = (eventId: string) => {
     async (raw: string) => {
       if (!raw.trim()) return;
       setChecking(true);
-      const res = await checkInTicket(eventId, raw);
-      setChecking(false);
-      setResults((r) => [{ id: Date.now(), ok: res.ok, message: res.message, at: new Date().toISOString() }, ...r].slice(0, 8));
-      if (res.ok) {
-        setCode('');
-        bumpAdmin();
+      try {
+        const res = await checkInTicket(eventId, raw);
+        setResults((r) => [{ id: Date.now(), ok: res.ok, message: res.message, at: new Date().toISOString() }, ...r].slice(0, 8));
+        if (res.ok) {
+          setCode('');
+          bumpAdmin();
+        }
+      } catch (e) {
+        setResults((r) => [{ id: Date.now(), ok: false, message: (e as Error).message, at: new Date().toISOString() }, ...r].slice(0, 8));
+      } finally {
+        setChecking(false);
       }
     },
     [eventId],
@@ -111,8 +257,22 @@ export const useEventManageViewModel = (eventId: string) => {
 
   useEffect(() => stopCamera, [stopCamera]);
 
+  const live = !!event && !event.isDraft && !event.cancelled && !event.archived && event.status === 'upcoming';
+
   return {
-    summary, loadingEvent, isLoading, tab, setTab, query, setQuery, visible, attendees, checkedIn, awaitingPayment, undo, busy, exportCsv,
+    summary, event, membersOnly, live, loadingEvent, busy, tab, setTab,
+    checkInOpen: live && checkInOpen,
+    checkInOpensAt: win?.opensAt ?? null,
+    checkInClosed: closesAt !== null && now > closesAt,
+    // attendees
+    isLoading: list.isLoading, more: list, visible: list.items, query, setQuery, exporting, exportCsv, ticketCount, checkedIn, undo,
+    toCorrect, setToCorrect, correction, setCorrection, openCorrect, saveCorrection,
+    toCancelTicket, setToCancelTicket, confirmCancelTicket,
+    // rsvps
+    rsvpFilter, setRsvpFilter, rsvpQuery, setRsvpQuery, rsvpList, rsvps: rsvpList.items, remind, exportRsvps, invitationLink, copyInvitation,
+    // lifecycle
+    publish, toggleSales, complete, toggleArchive, duplicate, cancelOpen, setCancelOpen, cancelReason, setCancelReason, confirmCancel, deleteOpen, setDeleteOpen, remove,
+    // check-in
     code, setCode, submitCode, checking, results, cameraSupported, cameraOn, cameraError, startCamera, stopCamera,
   };
 };

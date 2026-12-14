@@ -1,34 +1,43 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
-import { fetchMembers } from '../../../shared/models/apiService';
-import type { BusinessType, Industry, Member } from '../../../shared/models/types';
+import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
+import { useInfiniteList } from '../../../shared/hooks/useInfiniteList';
+import { fetchMemberBySlug, fetchMemberFacets, fetchMembersPage, fetchRelatedMembers } from '../../../shared/models/apiService';
+import type { Industry, Member } from '../../../shared/models/types';
 
 export type IndustryFilter = Industry | 'All';
 export type TypeFilter = 'All' | 'B2B' | 'B2C';
 
-/** ViewModel for the Members directory: search + industry, barangay and business-type filters. */
+const NO_FACETS = { total: 0, hasSamples: false, industries: [] as { value: string; count: number }[], barangays: [] as { value: string; count: number }[] };
+
+/**
+ * ViewModel for the Members directory. Search and filters run in the API;
+ * results arrive a batch at a time as the visitor scrolls. Typing waits for
+ * a short pause, so a search is one request, not one per letter.
+ */
 export const useMembersViewModel = () => {
-  const { data: members, isLoading, error } = useAsyncResource<Member[]>(fetchMembers, [], 'Could not load the directory.');
   const [query, setQuery] = useState('');
   const [industry, setIndustry] = useState<IndustryFilter>('All');
   const [barangay, setBarangay] = useState('All');
   const [businessType, setBusinessType] = useState<TypeFilter>('All');
+  const q = useDebouncedValue(query.trim(), 300);
 
-  const industries = useMemo<IndustryFilter[]>(() => ['All', ...Array.from(new Set(members.map((m) => m.industry))).sort()], [members]);
-  const barangays = useMemo(() => ['All', ...Array.from(new Set(members.map((m) => m.barangay))).sort()], [members]);
-
-  const matchesType = (t: BusinessType) => businessType === 'All' || t === businessType || t === 'B2B & B2C';
-
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return members
-      .filter((m) => industry === 'All' || m.industry === industry)
-      .filter((m) => barangay === 'All' || m.barangay === barangay)
-      .filter((m) => matchesType(m.businessType))
-      .filter((m) => !q || [m.businessName, m.industry, m.barangay, m.tagline, ...m.products].some((f) => f.toLowerCase().includes(q)))
-      .sort((a, b) => a.businessName.localeCompare(b.businessName));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [members, query, industry, barangay, businessType]);
+  const { data: facets } = useAsyncResource(() => fetchMemberFacets(), NO_FACETS);
+  const list = useInfiniteList<Member>(
+    (cursor, signal) =>
+      fetchMembersPage(
+        {
+          q: q || undefined,
+          industry: industry === 'All' ? undefined : industry,
+          barangay: barangay === 'All' ? undefined : barangay,
+          businessType: businessType === 'All' ? undefined : businessType,
+        },
+        cursor,
+        signal,
+      ),
+    [q, industry, barangay, businessType],
+    { errorMessage: 'Could not load the directory.' },
+  );
 
   const activeFilters = [industry !== 'All', barangay !== 'All', businessType !== 'All', query.trim() !== ''].filter(Boolean).length;
 
@@ -40,10 +49,11 @@ export const useMembersViewModel = () => {
   };
 
   return {
-    total: members.length,
-    results,
-    industries,
-    barangays,
+    total: facets.total,
+    results: list.items,
+    resultCount: list.total ?? list.items.length,
+    industries: ['All', ...facets.industries.map((f) => f.value)] as IndustryFilter[],
+    barangays: ['All', ...facets.barangays.map((f) => f.value)],
     query,
     setQuery,
     industry,
@@ -54,19 +64,25 @@ export const useMembersViewModel = () => {
     setBusinessType,
     activeFilters,
     clear,
-    isLoading,
-    error,
-    isPlaceholder: members.some((m) => m.isPlaceholder),
+    isLoading: list.isLoading,
+    error: list.error,
+    isPlaceholder: facets.hasSamples,
+    more: list,
   };
 };
 
-/** ViewModel for a single member profile page. */
-export const useMemberProfileViewModel = (slug: string) => {
-  const { data: members, isLoading } = useAsyncResource<Member[]>(fetchMembers, [], 'Could not load profile.', [slug]);
-  const member = members.find((m) => m.slug === slug) ?? null;
-  const related = useMemo(
-    () => members.filter((m) => m.slug !== slug && m.industry === member?.industry).slice(0, 3),
-    [members, slug, member?.industry],
+/**
+ * ViewModel for a single member profile page. The profile loads straight
+ * away; related members only once that block scrolls into view.
+ */
+export const useMemberProfileViewModel = (slug: string, relatedInView = false) => {
+  const { data: member, isLoading } = useAsyncResource<Member | null>((signal) => fetchMemberBySlug(slug, signal), null, 'Could not load profile.', [slug]);
+  const { data: related } = useAsyncResource<Member[]>(
+    (signal) => (member ? fetchRelatedMembers(member.industry, member.slug, signal) : Promise.resolve([])),
+    [],
+    'Could not load related members.',
+    [member?.slug],
+    { enabled: relatedInView && Boolean(member) },
   );
   return { member, related, isLoading, notFound: !isLoading && !member };
 };

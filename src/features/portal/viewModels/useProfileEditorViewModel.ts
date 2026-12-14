@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
 import { useSession } from '../../../shared/hooks/useSession';
-import { fetchMemberBySlug, updateMemberProfile } from '../../../shared/models/apiService';
+import { fetchMemberBySlug, updateMemberProfile, uploadMemberLogo } from '../../../shared/models/apiService';
+import { errorMessage } from '../../../shared/models/http';
 import type { Member } from '../../../shared/models/types';
 import { isEmail } from '../../../shared/utils/validation';
 
@@ -16,6 +17,9 @@ export const useProfileEditorViewModel = () => {
   const [productInput, setProductInput] = useState('');
   const [errors, setErrors] = useState<Partial<Record<keyof Editable, string>>>({});
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // A new logo is uploaded when the profile is saved; until then it is a local preview.
+  const [logoFile, setLogoFile] = useState<File | null>(null);
 
   // Initialise the draft once the profile loads.
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -37,9 +41,13 @@ export const useProfileEditorViewModel = () => {
   };
 
   const setLogo = (file: File | null) => {
-    if (!file) return set('logoUrl', null);
-    if (!['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'].includes(file.type)) return setErrors((e) => ({ ...e, logoUrl: 'Use a PNG, JPG, SVG or WebP image.' }));
+    if (!file) {
+      setLogoFile(null);
+      return set('logoUrl', null);
+    }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return setErrors((e) => ({ ...e, logoUrl: 'Use a PNG, JPG or WebP image.' }));
     if (file.size > 2 * 1024 * 1024) return setErrors((e) => ({ ...e, logoUrl: 'Logo must be 2 MB or smaller.' }));
+    setLogoFile(file);
     set('logoUrl', URL.createObjectURL(file));
   };
 
@@ -64,9 +72,18 @@ export const useProfileEditorViewModel = () => {
     setErrors(e);
     if (Object.keys(e).length) return;
     setStatus('saving');
-    await updateMemberProfile(member.slug, draft);
-    setStatus('saved');
+    setSaveError(null);
+    try {
+      const logoUrl = logoFile ? await uploadMemberLogo(logoFile) : draft.logoUrl;
+      await updateMemberProfile({ ...draft, logoUrl });
+      setLogoFile(null);
+      setDraft((d) => (d ? { ...d, logoUrl } : d));
+      setStatus('saved');
+    } catch (err) {
+      setSaveError(errorMessage(err, 'Your profile could not be saved. Please try again.'));
+      setStatus('idle');
+    }
   };
 
-  return { account, member, preview, isLoading, draft, set, setLogo, productInput, setProductInput, addProduct, removeProduct, errors, status, save, canEdit: account?.status === 'ACTIVE' && Boolean(slug) };
+  return { account, member, preview, isLoading, draft, set, setLogo, productInput, setProductInput, addProduct, removeProduct, errors, status, saveError, save, canEdit: account?.status === 'ACTIVE' && Boolean(slug) };
 };

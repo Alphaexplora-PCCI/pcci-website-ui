@@ -13,8 +13,9 @@ const LatestNews = lazy(() => import('./LatestNews').then((m) => ({ default: m.L
 const JoinCTA = lazy(() => import('./JoinCTA').then((m) => ({ default: m.JoinCTA })));
 
 /**
- * Page container — composes sections only (MVVM standard, rule 7).
- * Each section reads its own data from useHomeViewModel.
+ * Page container, composes sections only (MVVM standard, rule 7).
+ * Each section reads its own data from its own home ViewModel, so the
+ * lower sections fetch nothing until the visitor scrolls near them.
  */
 export const Home = memo(() => (
   <div className="relative flex w-full flex-col">

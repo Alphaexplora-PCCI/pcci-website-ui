@@ -1,13 +1,12 @@
 import { memo } from 'react';
 import { Link } from 'react-router';
-import { Loader2, LogIn, UserRound } from 'lucide-react';
+import { Loader2, LogIn } from 'lucide-react';
 import { useLoginViewModel } from '../viewModels/useLoginViewModel';
 import { CTAButton } from '../../../shared/components/CTAButton';
 import { Notice } from '../../../shared/components/Notice';
-import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { Seal } from '../../../shared/components/Seal';
 
-/** Member login (mock). Demo accounts let reviewers see every membership state. */
+/** Member login (Member Portal). */
 export const Login = memo(() => {
   const vm = useLoginViewModel();
   return (
@@ -52,25 +51,25 @@ export const Login = memo(() => {
           </p>
         </section>
 
-        <section className="rounded-2xl border border-dashed border-gold-500/40 bg-gold-50 p-6 sm:p-8">
-          <p className="text-xs font-semibold tracking-wide text-gold-500 uppercase">Demo only</p>
-          <h2 className="mt-1 text-lg font-bold text-navy-900">Try the Member Portal</h2>
-          <p className="mt-1 text-sm text-slate">Real accounts will come from the Node.js API. Pick a demo account to preview each membership state (demo data resets each time).</p>
-          <ul className="mt-5 space-y-3">
-            {vm.demoLogins.map((d) => (
-              <li key={d.accountId}>
-                <button type="button" onClick={() => vm.signInWithDemo(d.accountId)} className="flex w-full items-center gap-4 rounded-xl border border-line bg-white p-4 text-left transition-colors hover:border-royal-600/40">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-navy-900 text-gold-400"><UserRound className="h-5 w-5" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-navy-900">{d.label}</span>
-                    <span className="block truncate text-xs text-slate">{d.email}</span>
-                  </span>
-                  <StatusBadge status={d.status} className="hidden sm:inline-flex" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-xs text-slate">Or sign in with any demo email above and any password (4+ characters).</p>
+        <section className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+          <h2 className="text-lg font-bold text-navy-900">First time logging in?</h2>
+          <ol className="mt-4 space-y-4 text-[15px] text-slate">
+            <li>
+              <span className="block font-semibold text-ink">1. Apply for membership</span>
+              The Membership Committee reviews your documents.
+            </li>
+            <li>
+              <span className="block font-semibold text-ink">2. Pay from the link we email you</span>
+              Once approved, you get a payment link. That is where you choose your Member Portal password.
+            </li>
+            <li>
+              <span className="block font-semibold text-ink">3. Log in here</span>
+              Use the email you applied with and the password you chose.
+            </li>
+          </ol>
+          <p className="mt-6 border-t border-line pt-5 text-sm text-slate">
+            Already a member but never set a password? Email the Secretariat and we’ll send you a new link.
+          </p>
         </section>
       </div>
     </div>

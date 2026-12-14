@@ -12,11 +12,11 @@ export const Affiliates = memo(() => {
         crumb="Affiliates & partners"
         parents={[{ label: 'Directory' }]}
         title="Institutional partners of the chamber"
-        intro="Government offices, agencies, banks, schools and associations that work with PCCI New Marikina — and what each partnership means for members."
+        intro="Government offices, agencies, banks, schools and associations that work with PCCI New Marikina, and what each partnership means for members."
         nextBg="var(--color-surface)"
       />
       <div className="container-page pb-24 pt-6">
-        <AffiliateGrid results={vm.results} types={vm.types} type={vm.type} onType={vm.setType} isLoading={vm.isLoading} isPlaceholder={vm.isPlaceholder} />
+        <AffiliateGrid results={vm.results} types={vm.types} type={vm.type} onType={vm.setType} isLoading={vm.isLoading} isPlaceholder={vm.isPlaceholder} list={vm.list} />
       </div>
     </div>
   );

@@ -3,11 +3,13 @@ import { CalendarX } from 'lucide-react';
 import { useEventsViewModel } from '../viewModels/useEventsViewModel';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { EventCard } from '../../../shared/components/EventCard';
+import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { Notice } from '../../../shared/components/Notice';
 import { Reveal } from '../../../shared/components/Reveal';
 import { useSession } from '../../../shared/hooks/useSession';
 import { Link } from 'react-router';
+import { EventGridSkeleton } from '../../../shared/components/Skeleton';
 
 /** Events listing page. */
 export const Events = memo(() => {
@@ -18,7 +20,7 @@ export const Events = memo(() => {
       <PageHeader
         crumb="Events"
         title="Chamber events"
-        intro="Seminars, general membership meetings, inductions and networking nights. Register and pay online — your QR e-ticket arrives instantly."
+        intro="Seminars, general membership meetings, inductions and networking nights. Register and pay online, and your QR e-ticket arrives instantly."
         nextBg="var(--color-surface)"
       >
         <div className="inline-flex rounded-lg bg-white/10 p-1 ring-1 ring-white/20" role="tablist" aria-label="Events">
@@ -31,7 +33,7 @@ export const Events = memo(() => {
               onClick={() => vm.setTab(t)}
               className={`h-9 rounded-md px-4 text-sm font-semibold capitalize ${vm.tab === t ? 'bg-white text-navy-900' : 'text-white/80 hover:text-white'}`}
             >
-              {t} ({t === 'upcoming' ? vm.upcoming.length : vm.past.length})
+              {t}{vm.countKnown(t) ? ` (${vm.counts[t]})` : ''}
             </button>
           ))}
         </div>
@@ -44,13 +46,13 @@ export const Events = memo(() => {
             )}
           </Notice>
         )}
-        {vm.tab === 'upcoming' && vm.upcoming.some((e) => e.isPlaceholder) && (
-          <Notice tone="sample" className="mb-6">Upcoming events shown are samples — the schedule will be published by the Secretariat.</Notice>
+        {vm.tab === 'upcoming' && vm.shown.some((e) => e.isPlaceholder) && (
+          <Notice tone="sample" className="mb-6">Upcoming events shown are samples. The schedule will be published by the Secretariat.</Notice>
         )}
         {vm.isLoading ? (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl bg-white" />)}</div>
+          <EventGridSkeleton count={3} />
         ) : vm.shown.length === 0 ? (
-          <EmptyState icon={<CalendarX className="h-6 w-6" />} title="No events to show" body="New events are announced regularly — check back soon." />
+          <EmptyState icon={<CalendarX className="h-6 w-6" />} title="No events to show" body="New events are announced regularly. Check back soon." />
         ) : (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {vm.shown.map((ev, i) => (
@@ -60,6 +62,7 @@ export const Events = memo(() => {
             ))}
           </div>
         )}
+        <LoadMoreSentinel list={vm.more} />
       </div>
     </div>
   );

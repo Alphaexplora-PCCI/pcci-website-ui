@@ -1,17 +1,17 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
-import { useHomeViewModel } from '../viewModels/useHomeViewModel';
+import { useLatestNewsViewModel } from '../viewModels/useHomeViewModel';
 import { SectionHeading } from '../../../shared/components/SectionHeading';
 import { ArticleLead } from '../../../shared/components/ArticleLead';
 import { ArticleRow } from '../../../shared/components/ArticleRow';
 import { Reveal } from '../../../shared/components/Reveal';
 
 /**
- * FROM THE CHAMBER — editorial layout: one lead story in a river-cut
+ * FROM THE CHAMBER, editorial layout: one lead story in a river-cut
  * photo, then a headline list with dates set in the margin.
  */
 export const LatestNews = () => {
-  const { latestNews } = useHomeViewModel();
+  const { latestNews } = useLatestNewsViewModel();
   const [lead, ...rest] = latestNews;
 
   return (

@@ -1,69 +1,164 @@
-import { Link } from 'react-router';
-import { Plus } from 'lucide-react';
-import { useAdminEventsViewModel } from '../viewModels/useAdminEventsViewModel';
+import { useNavigate } from 'react-router';
+import { AUDIENCES, EVENT_TABS, useAdminEventsViewModel } from '../viewModels/useAdminEventsViewModel';
 import { formatPesoStrict } from '../../../shared/utils/format';
-import { AdminPage, Blank, Loading, RuledList, Tabs } from './adminUi';
+import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
+import type { AdminEventSummary } from '../../../shared/models/types';
+import { Badge, Confirm, Content, EmptyState, Header, LinkBtn, Searchbar, Table, Tabs, Td, TextAction, Tr, TableSkeleton } from './adminUi';
+import { AudienceBadge, StateBadge } from './eventLabels';
 
-/** Events: list with ticket, check-in and collection figures. */
+const HEAD = [
+  'Event',
+  { label: 'Who can see', className: 'hidden md:table-cell' },
+  { label: 'Date', className: 'hidden lg:table-cell' },
+  { label: 'Tickets / RSVPs', className: 'hidden sm:table-cell' },
+  { label: 'Collected', className: 'hidden xl:table-cell text-right' },
+  { label: 'Status', className: 'hidden md:table-cell' },
+  { label: 'Actions', srOnly: true, className: 'hidden sm:table-cell' },
+];
+
+/** Tickets for public events, RSVPs for members-only events. */
+const Turnout = ({ s }: { s: AdminEventSummary }) => {
+  const cap = s.event.capacity;
+  if (s.event.visibility === 'members') {
+    return (
+      <>
+        {s.rsvp?.attending ?? 0} attending{cap ? ` / ${cap}` : ''}
+        <span className="block text-[13px] text-adm-muted">
+          {s.rsvp?.declined ?? 0} not attending · {s.checkedIn} checked in
+        </span>
+      </>
+    );
+  }
+  return (
+    <>
+      {s.ticketsSold}
+      {cap ? ` / ${cap}` : ''} tickets
+      <span className="block text-[13px] text-adm-muted">{s.checkedIn} checked in</span>
+    </>
+  );
+};
+
+/**
+ * Events, the organizer's list: one tab per stage, a filter for who can see
+ * the event (public website or members only), and the everyday actions.
+ */
 export const AdminEvents = () => {
   const vm = useAdminEventsViewModel();
+  const navigate = useNavigate();
+  const empty: Record<string, string> = {
+    upcoming: 'No upcoming events.',
+    draft: 'No drafts. Events you save without publishing wait here.',
+    past: 'No completed events yet.',
+    cancelled: 'No cancelled events.',
+    archived: 'Nothing archived.',
+  };
+
   return (
-    <AdminPage
-      title="Events & check-in"
-      intro="Publish events, see who’s coming, export the attendee list and check guests in at the door."
-      actions={
-        <Link to="/admin/events/new" className="inline-flex h-11 items-center gap-2 rounded-full bg-night px-5 text-[15px] font-semibold text-white hover:bg-cobalt">
-          <Plus className="h-4 w-4" /> New event
-        </Link>
-      }
-    >
-      <Tabs
-        label="Event status"
-        items={[
-          { id: 'upcoming' as const, label: 'Upcoming', count: vm.upcoming.length },
-          { id: 'past' as const, label: 'Past', count: vm.past.length },
-        ]}
-        value={vm.tab}
-        onChange={vm.setTab}
+    <>
+      <Header
+        title="Events"
+        subtitle="Public events are listed on the website’s Events page. Members-only events are seen only by active members in the Member Portal, where they RSVP."
+        actions={
+          <LinkBtn to="new" size="L">
+            New event
+          </LinkBtn>
+        }
       />
-      <div className="mt-6">
+      <Content className="space-y-4">
+        <Tabs label="Event stage" items={EVENT_TABS.map((t) => ({ ...t, count: vm.countsLoading ? null : vm.counts[t.id] }))} value={vm.tab} onChange={vm.setTab} />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Searchbar value={vm.query} onChange={vm.setQuery} placeholder="Search by name or venue…" />
+          <div role="group" aria-label="Who can see" className="flex items-center gap-1 text-[13px]">
+            <span className="mr-2 text-adm-muted">Show</span>
+            {AUDIENCES.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                aria-pressed={vm.audience === a.id}
+                onClick={() => vm.setAudience(a.id)}
+                className={`h-8 rounded-[3px] px-3 transition-colors ${vm.audience === a.id ? 'bg-adm-strong text-adm-on-primary' : 'text-adm-text hover:bg-adm-subtle'}`}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+        </div>
         {vm.isLoading ? (
-          <Loading />
+          <TableSkeleton head={HEAD} label="Loading events" />
         ) : vm.visible.length === 0 ? (
-          <Blank title="No events" />
+          <EmptyState
+            title={vm.query ? `No events match “${vm.query}”.` : (empty[vm.tab] ?? 'No events here.')}
+            action={!vm.query && (vm.tab === 'upcoming' || vm.tab === 'draft') ? <LinkBtn to="new">New event</LinkBtn> : undefined}
+          />
         ) : (
-          <RuledList>
-            {vm.visible.map((s) => {
-              const cap = s.event.capacity;
-              const pct = cap ? Math.min(100, Math.round((s.ticketsSold / cap) * 100)) : 0;
-              return (
-                <li key={s.event.id}>
-                  <Link to={`/admin/events/${s.event.id}`} className="group grid grid-cols-1 gap-3 py-5 sm:grid-cols-[1fr_14rem_8rem] sm:items-center sm:gap-6">
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-coral">{s.event.dateLabel}</span>
-                      <span className="mt-0.5 block font-display text-xl font-bold text-night group-hover:text-cobalt">{s.event.title}</span>
-                      <span className="block truncate text-sm text-slate">{s.event.venue}</span>
-                    </span>
-                    <span className="text-sm text-slate">
-                      <span className="flex justify-between tabular-nums">
-                        <span>
-                          {s.ticketsSold}
-                          {cap ? ` / ${cap}` : ''} tickets
-                        </span>
-                        <span>{s.checkedIn} in</span>
+          <>
+            <Table head={HEAD}>
+              {vm.visible.map((s) => {
+                const e = s.event;
+                const live = !e.isDraft && !e.cancelled && !e.archived && e.status === 'upcoming';
+                const canDelete = e.isDraft || (s.ticketsSold === 0 && !s.rsvp?.attending);
+                return (
+                  <Tr key={e.id} onClick={() => navigate(e.id)}>
+                    <Td className="w-full max-w-0">
+                      <span className="block truncate font-medium text-adm-strong">{e.title}</span>
+                      <span className="block truncate text-[13px] text-adm-muted">
+                        <span className="lg:hidden">{e.dateLabel.split(' · ')[0]} · </span>
+                        {e.visibility === 'members' && <span className="md:hidden">Members only · </span>}
+                        {e.venue}
                       </span>
-                      <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-line">
-                        <span className="block h-full rounded-full bg-cobalt" style={{ width: `${cap ? pct : s.ticketsSold ? 100 : 0}%` }} />
+                    </Td>
+                    <Td className="hidden md:table-cell">
+                      <AudienceBadge event={e} />
+                    </Td>
+                    <Td className="adm-num hidden lg:table-cell">{e.dateLabel.split(' · ')[0]}</Td>
+                    <Td className="adm-num hidden sm:table-cell">
+                      <Turnout s={s} />
+                    </Td>
+                    <Td className="adm-num hidden text-right xl:table-cell">{e.visibility === 'members' ? <span className="text-adm-faint">Free RSVP</span> : formatPesoStrict(s.collected)}</Td>
+                    <Td className="hidden md:table-cell">
+                      <span className="flex gap-3">
+                        <StateBadge event={e} />
+                        {e.isPlaceholder && <Badge tone="neutral">sample</Badge>}
                       </span>
-                    </span>
-                    <span className="font-display text-lg font-bold text-night tabular-nums sm:text-right">{formatPesoStrict(s.collected)}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </RuledList>
+                    </Td>
+                    <Td stop className="hidden text-right sm:table-cell">
+                      <div className="flex justify-end gap-4">
+                        {e.isDraft && (
+                          <TextAction label={`Publish ${e.title}`} tone="link" disabled={vm.busy === `publish-${e.id}`} onClick={() => void vm.publish(e)}>
+                            Publish
+                          </TextAction>
+                        )}
+                        {live && (
+                          <TextAction label={`Door check-in for ${e.title}`} onClick={() => navigate(`${e.id}?tab=checkin`)}>
+                            Check-in
+                          </TextAction>
+                        )}
+                        {!e.archived && (
+                          <TextAction label={`Edit ${e.title}`} onClick={() => navigate(`${e.id}?tab=settings`)}>
+                            Edit
+                          </TextAction>
+                        )}
+                        <TextAction label={`Duplicate ${e.title}`} disabled={vm.busy === `dup-${e.id}`} onClick={() => void vm.duplicate(e)}>
+                          Duplicate
+                        </TextAction>
+                        {canDelete && (
+                          <TextAction label={`Delete ${e.title}`} tone="danger" onClick={() => vm.setToDelete(s)}>
+                            Delete
+                          </TextAction>
+                        )}
+                      </div>
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </Table>
+            <LoadMoreSentinel list={vm.more} tone="admin" />
+          </>
         )}
-      </div>
-    </AdminPage>
+      </Content>
+      <Confirm open={!!vm.toDelete} onClose={() => vm.setToDelete(null)} title="Delete this event?" confirmLabel="Delete" busy={vm.busy === 'delete'} onConfirm={() => void vm.remove()}>
+        <strong>{vm.toDelete?.event.title}</strong> will be removed for good. This can’t be undone.
+      </Confirm>
+    </>
   );
 };

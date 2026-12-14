@@ -14,7 +14,7 @@ interface CurrentLineProps {
 }
 
 /**
- * THE CURRENT — the site's signature element. One continuous line that
+ * THE CURRENT, the site's signature element. One continuous line that
  * morphs between shapes taken from the seal (river → gear → stitch →
  * rising chart) as it scrolls through the viewport. Pure SVG; respects
  * reduced motion by showing the final shape, already drawn.

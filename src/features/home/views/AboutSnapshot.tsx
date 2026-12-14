@@ -8,7 +8,7 @@ import { CurrentLine } from '../../../shared/components/CurrentLine';
 import { Reveal } from '../../../shared/components/Reveal';
 
 /**
- * SINCE 2013 — a giant outlined year drifts behind the copy; the three
+ * SINCE 2013, a giant outlined year drifts behind the copy; the three
  * things the chamber does are a numbered list joined by The Current
  * (gear → stitch).
  */
@@ -36,7 +36,7 @@ export const AboutSnapshot = () => {
           <Reveal>
             <p className="text-lg leading-relaxed text-ink sm:text-xl">
               From the Shoe Capital’s workshops to its growing service firms, PCCI New Marikina brings the city’s enterprises
-              together — and speaks up for them.
+              together and speaks up for them.
             </p>
           </Reveal>
           <CurrentLine shapes={['gear', 'stitch']} color="var(--color-cobalt)" className="mt-8 h-10" strokeWidth={2} />

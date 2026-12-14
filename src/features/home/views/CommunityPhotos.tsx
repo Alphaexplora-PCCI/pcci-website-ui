@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
-import { useHomeViewModel } from '../viewModels/useHomeViewModel';
+import { useCommunityPhotosViewModel } from '../viewModels/useHomeViewModel';
 import { SectionHeading } from '../../../shared/components/SectionHeading';
 import { RiverCutImage } from '../../../shared/components/RiverCutImage';
 import { Reveal } from '../../../shared/components/Reveal';
@@ -15,12 +15,12 @@ const Caption = ({ text, date, lift = false }: { text: string; date: string | nu
 );
 
 /**
- * IN PERSON — the chamber's own photos as a small photo essay: one large
+ * IN PERSON, the chamber's own photos as a small photo essay: one large
  * river-cut photo and two offset frames with captions. Fed by the gallery
  * albums, so new event photos show up here automatically.
  */
 export const CommunityPhotos = () => {
-  const { communityPhotos } = useHomeViewModel();
+  const { communityPhotos } = useCommunityPhotosViewModel();
   const [lead, ...rest] = communityPhotos;
   if (!lead) return null;
 
@@ -31,7 +31,7 @@ export const CommunityPhotos = () => {
           <SectionHeading
             id="community-title"
             title="Our community, in person."
-            intro="Seminars, outreach and fellowship nights — this is what membership looks like."
+            intro="Seminars, outreach and fellowship nights: this is what membership looks like."
           />
           <Link to="/gallery" className="link-arrow shrink-0">
             Open the gallery <ArrowRight className="h-4 w-4" />

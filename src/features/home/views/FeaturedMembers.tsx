@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
-import { useHomeViewModel } from '../viewModels/useHomeViewModel';
+import { useFeaturedMembersViewModel } from '../viewModels/useHomeViewModel';
 import { SectionHeading } from '../../../shared/components/SectionHeading';
 import { RiverCutImage } from '../../../shared/components/RiverCutImage';
 import { Notice } from '../../../shared/components/Notice';
@@ -8,12 +8,12 @@ import { LedgerList } from '../../../shared/components/Ledger';
 import { MemberRow } from '../../../shared/components/MemberRow';
 
 /**
- * SUPPORT LOCAL — featured members as a numbered directory index (the same
+ * SUPPORT LOCAL, featured members as a numbered directory index (the same
  * typographic ledger as "What brings you to the chamber?"), beside a real
  * photo of members that stays in view on desktop.
  */
 export const FeaturedMembers = () => {
-  const { featuredMembers: members, membersPhoto } = useHomeViewModel();
+  const { featuredMembers: members, membersPhoto } = useFeaturedMembersViewModel();
 
   return (
     <section className="relative bg-paper py-20 sm:py-28" aria-labelledby="featured-members-title">

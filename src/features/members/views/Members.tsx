@@ -7,6 +7,8 @@ import { Notice } from '../../../shared/components/Notice';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { CTAButton } from '../../../shared/components/CTAButton';
 import { DirectoryFilters } from './DirectoryFilters';
+import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
+import { LedgerSkeleton } from '../../../shared/components/Skeleton';
 
 /** Members directory page container. */
 export const Members = memo(() => {
@@ -17,7 +19,7 @@ export const Members = memo(() => {
         crumb="Members directory"
         parents={[{ label: 'Directory' }]}
         title="Find a member business"
-        intro="Search PCCI New Marikina members by industry, barangay or business type — and look for member-to-member perks."
+        intro="Search PCCI New Marikina members by industry, barangay or business type, and look for member-to-member perks."
         nextBg="var(--color-surface)"
       />
       <div className="mx-auto w-full max-w-[1200px] px-5 pb-24 sm:px-8">
@@ -33,7 +35,8 @@ export const Members = memo(() => {
             onBarangay={vm.setBarangay}
             businessType={vm.businessType}
             onBusinessType={vm.setBusinessType}
-            resultCount={vm.results.length}
+            resultCount={vm.resultCount}
+            isLoading={vm.isLoading}
             activeFilters={vm.activeFilters}
             onClear={vm.clear}
           />
@@ -41,7 +44,7 @@ export const Members = memo(() => {
         {vm.isPlaceholder && <Notice tone="sample" className="mt-5">Sample listings shown for layout. Approved members’ profiles will appear here automatically.</Notice>}
 
         {vm.isLoading ? (
-          <div className="mt-8 space-y-3">{Array.from({ length: 5 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/60" />)}</div>
+          <LedgerSkeleton count={5} label="Loading members" className="mt-8" />
         ) : (
           vm.results.length > 0 && (
             <LedgerList className="mt-8">
@@ -51,6 +54,7 @@ export const Members = memo(() => {
             </LedgerList>
           )
         )}
+        <LoadMoreSentinel list={vm.more} placeholder={<LedgerSkeleton count={2} label="Loading more members" />} />
         {!vm.isLoading && vm.results.length === 0 && (
           <EmptyState title="No businesses match your filters" body="Try a different industry, barangay or search term." action={<CTAButton tone="outline" onClick={vm.clear} icon={false}>Clear filters</CTAButton>} />
         )}

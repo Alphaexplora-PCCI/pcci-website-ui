@@ -1,30 +1,37 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
-import { fetchArticles } from '../../../shared/models/apiService';
+import { useInfiniteList } from '../../../shared/hooks/useInfiniteList';
+import { fetchArticleBySlug, fetchArticlesPage, fetchRelatedArticles } from '../../../shared/models/apiService';
 import type { Article, ArticleCategory } from '../../../shared/models/types';
 
 export type CategoryFilter = ArticleCategory | 'All';
 const CATEGORIES: CategoryFilter[] = ['All', 'LGU & Ordinances', 'Tax & BIR', 'Press Release', 'Event Recap'];
 
-/** ViewModel for the Advocacy & News list. */
+/** ViewModel for the Advocacy & News list: one category, a batch at a time. */
 export const useNewsViewModel = () => {
-  const { data: articles, isLoading } = useAsyncResource<Article[]>(fetchArticles, []);
   const [category, setCategory] = useState<CategoryFilter>('All');
+  const list = useInfiniteList<Article>((cursor, signal) => fetchArticlesPage(category === 'All' ? null : category, cursor, signal), [category], {
+    errorMessage: 'Could not load the news.',
+  });
 
-  const filtered = useMemo(() => articles.filter((a) => category === 'All' || a.category === category), [articles, category]);
-  const featured = category === 'All' ? (filtered.find((a) => !a.isPlaceholder) ?? null) : null;
-  const rest = featured ? filtered.filter((a) => a.slug !== featured.slug) : filtered;
+  const featured = category === 'All' ? (list.items.find((a) => !a.isPlaceholder) ?? null) : null;
+  const rest = featured ? list.items.filter((a) => a.id !== featured.id) : list.items;
 
-  return { categories: CATEGORIES, category, setCategory, featured, rest, isLoading, count: filtered.length };
+  return { categories: CATEGORIES, category, setCategory, featured, rest, isLoading: list.isLoading, count: list.total ?? list.items.length, more: list };
 };
 
-/** ViewModel for a single article page. */
-export const useArticleViewModel = (slug: string) => {
-  const { data: articles, isLoading } = useAsyncResource<Article[]>(fetchArticles, [], 'Could not load article.', [slug]);
-  const article = articles.find((a) => a.slug === slug) ?? null;
-  const related = useMemo(
-    () => articles.filter((a) => a.slug !== slug && (a.category === article?.category || !a.isPlaceholder)).slice(0, 3),
-    [articles, slug, article?.category],
+/**
+ * ViewModel for a single article page. The article loads straight away;
+ * related articles only once that block scrolls into view (`relatedInView`).
+ */
+export const useArticleViewModel = (slug: string, relatedInView = false) => {
+  const { data: article, isLoading } = useAsyncResource<Article | null>((signal) => fetchArticleBySlug(slug, signal), null, 'Could not load article.', [slug]);
+  const { data: related } = useAsyncResource<Article[]>(
+    (signal) => (article ? fetchRelatedArticles(article.category, article.id, signal) : Promise.resolve([])),
+    [],
+    'Could not load related articles.',
+    [article?.id],
+    { enabled: relatedInView && Boolean(article) },
   );
   const [copied, setCopied] = useState(false);
   const copyLink = async () => {

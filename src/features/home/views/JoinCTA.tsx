@@ -5,7 +5,7 @@ import { CTAButton } from '../../../shared/components/CTAButton';
 import { CurrentLine } from '../../../shared/components/CurrentLine';
 
 /**
- * JOIN — Night opens into Cobalt: a circle from the seal grows as you
+ * JOIN, Night opens into Cobalt: a circle from the seal grows as you
  * scroll until the whole band has turned. The four application steps sit
  * on the last shape of The Current: a rising chart line.
  */
@@ -31,8 +31,8 @@ export const JoinCTA = () => {
           Grow with the chamber<span className="text-gold-400">.</span>
         </h2>
         <p className="mt-6 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
-          Open to Marikina enterprises of every size and the professionals who support them. Applications are reviewed first —
-          you only pay once approved.
+          Open to Marikina enterprises of every size and the professionals who support them. Applications are reviewed first,
+          and you only pay once approved.
         </p>
         <div className="mt-9 flex flex-col gap-3 sm:flex-row">
           <CTAButton to="/join" tone="gold" size="lg">

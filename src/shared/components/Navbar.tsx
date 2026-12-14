@@ -93,7 +93,7 @@ export const Navbar = () => {
     document.documentElement.style.overflow = open ? 'hidden' : '';
   }, [open, lenis]);
 
-  // The portal and login pages have light backgrounds — keep the bar solid there.
+  // The portal and login pages have light backgrounds, keep the bar solid there.
   const lightPage = pathname.startsWith('/portal') || pathname.startsWith('/login') || pathname.startsWith('/pay');
   const solid = scrolled || lightPage;
   const accountName = account ? `${account.person.firstName} ${account.person.lastName}` : '';
@@ -115,7 +115,7 @@ export const Navbar = () => {
           transition={{ type: 'spring', stiffness: 300, damping: 32 }}
           className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4 px-5 sm:px-8"
         >
-          <Link to="/" className="flex shrink-0 items-center gap-3" aria-label={`${siteConfig.shortName} — Home`}>
+          <Link to="/" className="flex shrink-0 items-center gap-3" aria-label={`${siteConfig.shortName}: Home`}>
             <span className="rounded-full bg-white p-0.5 shadow-sm">
               <Seal size={solid ? 38 : 44} className="transition-all duration-300" />
             </span>
