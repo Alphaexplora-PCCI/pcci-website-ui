@@ -348,23 +348,32 @@ const CheckIn = ({ vm }: { vm: EventManageViewModel }) => {
     <div className="grid items-start gap-6 lg:grid-cols-2">
       <Section title="Scan or search a ticket">
         <div className="relative aspect-[4/3] overflow-hidden bg-[#151514]">
-          <video ref={video} muted playsInline className={`h-full w-full object-cover ${vm.cameraOn ? '' : 'hidden'}`} />
+          <video ref={video} muted playsInline autoPlay className={`absolute inset-0 h-full w-full object-cover ${vm.cameraOn ? '' : 'opacity-0'}`} />
           {vm.cameraOn ? (
-            <span className="pointer-events-none absolute inset-[18%] border border-white/70" aria-hidden />
+            <span className="pointer-events-none absolute inset-[18%] border-2 border-white/80" aria-hidden />
           ) : (
             <p className="absolute inset-0 grid place-items-center px-8 text-center text-sm text-white/70">
-              {vm.cameraSupported ? 'Start the camera, then point it at the QR code on the guest’s e-ticket.' : 'This browser can’t scan QR codes. Type the code printed under the QR instead.'}
+              {vm.cameraSupported ? 'Start the camera, then point it at the QR code on the guest’s e-ticket.' : 'This browser can’t use the camera. Type the code printed under the QR instead.'}
+            </p>
+          )}
+          {vm.flash && (
+            <p
+              role="status"
+              className={`absolute inset-x-0 bottom-0 px-4 py-3 text-center text-[15px] font-medium text-white ${vm.flash.ok ? 'bg-[#0b7a3e]/95' : 'bg-[#b42318]/95'}`}
+            >
+              {vm.flash.ok ? '✓ ' : '✕ '}
+              {vm.flash.message}
             </p>
           )}
         </div>
         {vm.cameraSupported && (
           <div className="mt-3">
             {vm.cameraOn ? (
-              <Btn variant="tertiary" onClick={vm.stopCamera}>
+              <Btn variant="tertiary" size="L" onClick={vm.stopCamera}>
                 Stop camera
               </Btn>
             ) : (
-              <Btn onClick={() => void vm.startCamera(video.current)} disabled={!vm.live}>
+              <Btn size="L" onClick={() => void vm.startCamera(video.current)} disabled={!vm.live}>
                 Start scanning
               </Btn>
             )}

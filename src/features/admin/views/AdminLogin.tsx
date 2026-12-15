@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useAdminLoginViewModel } from '../viewModels/useAdminLoginViewModel';
 import { Seal } from '../../../shared/components/Seal';
 import { Btn, Field, Notice } from './adminUi';
+import { PasswordInput } from '../../../shared/components/PasswordInput';
 
 /** Secretariat sign-in: a photo of the members, and a plain form. */
 export const AdminLogin = () => {
@@ -34,7 +35,7 @@ export const AdminLogin = () => {
                 <input type="email" autoComplete="username" value={vm.email} onChange={(e) => vm.setEmail(e.target.value)} className="adm-input" required />
               </Field>
               <Field label="Password">
-                <input type="password" autoComplete="current-password" value={vm.password} onChange={(e) => vm.setPassword(e.target.value)} className="adm-input" required />
+                <PasswordInput tone="admin" autoComplete="current-password" value={vm.password} onChange={(e) => vm.setPassword(e.target.value)} className="adm-input" required />
               </Field>
               <Btn type="submit" size="L" fullWidth loading={vm.busy}>
                 Login

@@ -124,6 +124,30 @@ export const Admin = memo(() => {
       </div>
 
       <div id="admin-main" className="min-w-0 lg:pl-64">
+        {vm.happeningNow.length > 0 && (
+          <nav aria-label="Happening now" className="sticky top-14 z-30 border-b border-adm-line bg-adm-panel lg:top-0">
+            {vm.happeningNow.map((h) => (
+              <Link
+                key={h.event.id}
+                to={`/admin/events/${h.event.id}?tab=checkin`}
+                className="flex items-center gap-3 border-t border-adm-line px-5 py-3 first:border-t-0 hover:bg-adm-subtle sm:px-8 lg:px-10"
+              >
+                <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
+                  <span className="absolute inset-0 animate-ping rounded-full bg-adm-success-text opacity-60 motion-reduce:hidden" />
+                  <span className="relative h-2.5 w-2.5 rounded-full bg-adm-success-text" />
+                </span>
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="block text-[12px] text-adm-muted">Happening now · door check-in open</span>
+                  <span className="block truncate font-medium text-adm-strong">{h.event.title}</span>
+                </span>
+                <span className="adm-num hidden shrink-0 text-[13px] text-adm-muted sm:block">
+                  {h.checkedIn} of {h.ticketsSold} in
+                </span>
+                <span className="shrink-0 border border-adm-line-strong px-3 py-1.5 text-[13px] font-medium text-adm-strong">Scan tickets</span>
+              </Link>
+            ))}
+          </nav>
+        )}
         <Routes>
           <Route index element={<AdminDashboard />} />
           <Route path="applications" element={<AdminApplications />} />

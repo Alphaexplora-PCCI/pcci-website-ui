@@ -37,7 +37,42 @@ export interface ScanResult {
 interface Detector {
   detect: (source: HTMLVideoElement) => Promise<{ rawValue: string }[]>;
 }
-type DetectorCtor = new (opts: { formats: string[] }) => Detector;
+type DetectorCtor = (new (opts: { formats: string[] }) => Detector) & { getSupportedFormats?: () => Promise<string[]> };
+
+/**
+ * Reads a QR code from the current video frame. Uses the browser's own
+ * detector where there is one (Android Chrome), otherwise jsQR (iPhone,
+ * Windows, Firefox), which is loaded only when the camera starts.
+ */
+const qrReader = async (): Promise<(video: HTMLVideoElement) => Promise<string | null>> => {
+  const Ctor = (globalThis as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
+  if (Ctor) {
+    try {
+      const formats = (await Ctor.getSupportedFormats?.()) ?? ['qr_code'];
+      if (formats.includes('qr_code')) {
+        const detector = new Ctor({ formats: ['qr_code'] });
+        return async (video) => (await detector.detect(video))[0]?.rawValue ?? null;
+      }
+    } catch {
+      /* fall back to jsQR */
+    }
+  }
+  const { default: jsQR } = await import('jsqr');
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  return async (video) => {
+    const w = video.videoWidth;
+    const h = video.videoHeight;
+    if (!ctx || !w || !h) return null;
+    // A smaller frame reads faster and a printed or on-screen QR is still sharp enough.
+    const scale = Math.min(1, 800 / Math.max(w, h));
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' })?.data ?? null;
+  };
+};
 
 const TABS: ManageTab[] = ['rsvps', 'attendees', 'checkin', 'settings'];
 
@@ -188,28 +223,41 @@ export const useEventManageViewModel = (eventId: string) => {
   const [results, setResults] = useState<ScanResult[]>([]);
   const [checking, setChecking] = useState(false);
 
+  // The latest answer, shown over the camera for a few seconds (the list is below it on phones).
+  const [flash, setFlash] = useState<ScanResult | null>(null);
+  const flashTimer = useRef<number | undefined>(undefined);
+  const report = useCallback((ok: boolean, message: string) => {
+    const r: ScanResult = { id: Date.now(), ok, message, at: new Date().toISOString() };
+    setResults((list) => [r, ...list].slice(0, 8));
+    setFlash(r);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlash(null), 3500);
+    // A short buzz for "in", three for "no", where the phone supports it.
+    navigator.vibrate?.(ok ? 90 : [70, 60, 70, 60, 70]);
+  }, []);
+  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
+
   const submitCode = useCallback(
     async (raw: string) => {
       if (!raw.trim()) return;
       setChecking(true);
       try {
         const res = await checkInTicket(eventId, raw);
-        setResults((r) => [{ id: Date.now(), ok: res.ok, message: res.message, at: new Date().toISOString() }, ...r].slice(0, 8));
+        report(res.ok, res.message);
         if (res.ok) {
           setCode('');
           bumpAdmin();
         }
       } catch (e) {
-        setResults((r) => [{ id: Date.now(), ok: false, message: (e as Error).message, at: new Date().toISOString() }, ...r].slice(0, 8));
+        report(false, (e as Error).message);
       } finally {
         setChecking(false);
       }
     },
-    [eventId],
+    [eventId, report],
   );
 
-  const Ctor = (globalThis as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
-  const cameraSupported = !!Ctor && typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+  const cameraSupported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -217,7 +265,7 @@ export const useEventManageViewModel = (eventId: string) => {
   const last = useRef<{ value: string; at: number }>({ value: '', at: 0 });
 
   const stopCamera = useCallback(() => {
-    window.clearInterval(timer.current);
+    window.clearTimeout(timer.current);
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
     setCameraOn(false);
@@ -225,34 +273,60 @@ export const useEventManageViewModel = (eventId: string) => {
 
   const startCamera = useCallback(
     async (video: HTMLVideoElement | null) => {
-      if (!Ctor || !video) return;
+      if (!video) return;
       setCameraError(null);
-      try {
-        stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-        video.srcObject = stream.current;
-        await video.play();
-        setCameraOn(true);
-        const detector = new Ctor({ formats: ['qr_code'] });
-        timer.current = window.setInterval(async () => {
-          try {
-            const found = await detector.detect(video);
-            const value = found[0]?.rawValue;
-            const now = Date.now();
-            // Ignore the same code for 3 s so one ticket isn't scanned twice.
-            if (value && (value !== last.current.value || now - last.current.at > 3000)) {
-              last.current = { value, at: now };
-              void submitCode(value);
-            }
-          } catch {
-            /* frame not ready */
-          }
-        }, 450);
-      } catch {
-        setCameraError('Camera access was blocked. Type the ticket code instead.');
-        stopCamera();
+      if (!window.isSecureContext) {
+        setCameraError('The camera only works on the secure (https://) website. Type the ticket code instead.');
+        return;
       }
+      try {
+        stream.current = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+      } catch (e) {
+        const name = (e as DOMException).name;
+        setCameraError(
+          name === 'NotAllowedError' || name === 'SecurityError'
+            ? 'Camera access was blocked. Allow the camera for this site in the browser settings, then try again, or type the ticket code.'
+            : name === 'NotFoundError' || name === 'OverconstrainedError'
+              ? 'No camera was found on this device. Type the ticket code instead.'
+              : name === 'NotReadableError'
+                ? 'The camera is being used by another app. Close it and try again.'
+                : 'The camera could not start. Type the ticket code instead.',
+        );
+        stopCamera();
+        return;
+      }
+      // iPhones only show the live picture inline when the video is muted and plays inline.
+      video.muted = true;
+      video.setAttribute('playsinline', 'true');
+      video.srcObject = stream.current;
+      setCameraOn(true);
+      try {
+        await video.play();
+      } catch {
+        /* plays once it is on screen */
+      }
+      const read = await qrReader();
+      const scan = async () => {
+        if (!stream.current) return;
+        try {
+          const value = await read(video);
+          const now = Date.now();
+          // Ignore the same code for 3 s so one ticket isn't scanned twice.
+          if (value && (value !== last.current.value || now - last.current.at > 3000)) {
+            last.current = { value, at: now };
+            await submitCode(value);
+          }
+        } catch {
+          /* frame not ready */
+        }
+        if (stream.current) timer.current = window.setTimeout(() => void scan(), 200);
+      };
+      void scan();
     },
-    [Ctor, submitCode, stopCamera],
+    [submitCode, stopCamera],
   );
 
   useEffect(() => stopCamera, [stopCamera]);
@@ -273,7 +347,7 @@ export const useEventManageViewModel = (eventId: string) => {
     // lifecycle
     publish, toggleSales, complete, toggleArchive, duplicate, cancelOpen, setCancelOpen, cancelReason, setCancelReason, confirmCancel, deleteOpen, setDeleteOpen, remove,
     // check-in
-    code, setCode, submitCode, checking, results, cameraSupported, cameraOn, cameraError, startCamera, stopCamera,
+    code, setCode, submitCode, checking, results, flash, cameraSupported, cameraOn, cameraError, startCamera, stopCamera,
   };
 };
 

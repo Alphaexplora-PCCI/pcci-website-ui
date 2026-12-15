@@ -5,6 +5,7 @@
  */
 import { fetchAll, fetchPage, formData, invalidateCache, request, setToken, type ListPage } from './http';
 import type {
+  HappeningNowEvent,
   AdminAttendee,
   AdminDashboard,
   AdminEventDetail,
@@ -184,6 +185,9 @@ const audience = (v: EventAudienceFilter) => (v === 'all' ? undefined : v);
 /** One batch of a tab (Upcoming, Drafts, Past, Cancelled, Archived), with ticket and RSVP figures. */
 export const fetchAdminEventsPage = (phase: EventPhase, visibility: EventAudienceFilter, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<AdminEventSummary>> =>
   fetchPage<AdminEventSummary>('/admin/events', cursor, { ...admin, query: { phase, visibility: audience(visibility), q: q || undefined }, limit: ADMIN_BATCH, signal });
+
+/** Events whose door check-in is open now (from 2 hours before the start to the end of the event day). */
+export const fetchHappeningNow = (signal?: Signal) => request<HappeningNowEvent[]>('/admin/events/happening-now', { ...admin, signal });
 
 /** How many events each tab holds, with the search and audience applied. */
 export const fetchAdminEventCounts = (visibility: EventAudienceFilter, q: string, signal?: Signal) =>

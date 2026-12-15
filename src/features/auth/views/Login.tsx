@@ -5,6 +5,7 @@ import { useLoginViewModel } from '../viewModels/useLoginViewModel';
 import { CTAButton } from '../../../shared/components/CTAButton';
 import { Notice } from '../../../shared/components/Notice';
 import { Seal } from '../../../shared/components/Seal';
+import { PasswordInput } from '../../../shared/components/PasswordInput';
 
 /** Member login (Member Portal). */
 export const Login = memo(() => {
@@ -39,7 +40,7 @@ export const Login = memo(() => {
                 Password
                 <a href="mailto:pccimarikinaorg@gmail.com?subject=Password%20reset" className="font-medium text-royal-600">Forgot password?</a>
               </span>
-              <input type="password" autoComplete="current-password" value={vm.password} onChange={(e) => vm.setPassword(e.target.value)} className="field-input" />
+              <PasswordInput autoComplete="current-password" value={vm.password} onChange={(e) => vm.setPassword(e.target.value)} className="field-input" />
             </label>
             {vm.error && <p className="text-sm font-medium text-maroon-700" role="alert">{vm.error}</p>}
             <CTAButton type="submit" tone="navy" size="lg" fullWidth disabled={vm.isSigningIn} icon={vm.isSigningIn ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}>

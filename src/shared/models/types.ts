@@ -546,6 +546,14 @@ export interface AdminEventSummary {
   rsvp?: { attending: number; declined: number; pending?: number } | null;
 }
 
+/** An event whose door check-in is open right now (admin "Happening now" bar). */
+export interface HappeningNowEvent {
+  event: ChamberEvent;
+  checkIn: CheckInWindow;
+  ticketsSold: number;
+  checkedIn: number;
+}
+
 /** One event's figures for its admin page: sales, revenue, capacity, attendance, RSVPs. */
 export interface AdminEventDetail extends AdminEventSummary {
   cancelledTickets: number;
