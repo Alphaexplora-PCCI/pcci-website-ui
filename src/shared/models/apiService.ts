@@ -110,12 +110,14 @@ export const fetchContentCategories = (kind: 'resources' | 'affiliates' | 'artic
 export interface DirectoryFilters {
   q?: string;
   industry?: string;
+  /** Any of these industries (a sector). Ignored when `industry` is set. */
+  industries?: string[];
   barangay?: string;
   businessType?: 'B2B' | 'B2C';
 }
 
 export const fetchMembersPage = (filters: DirectoryFilters, cursor: string | null, signal?: Signal): Promise<ListPage<Member>> =>
-  fetchPage<Member>('/members', cursor, { query: { ...filters }, limit: BATCH.members, signal });
+  fetchPage<Member>('/members', cursor, { query: { ...filters, industries: filters.industries?.length ? filters.industries.join(',') : undefined }, limit: BATCH.members, signal });
 
 /** Filter choices for the directory, with counts, loaded once. */
 export const fetchMemberFacets = cached('member-facets', () =>

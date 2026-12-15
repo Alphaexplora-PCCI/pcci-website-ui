@@ -5,6 +5,7 @@ import { CheckoutPanel } from './CheckoutPanel';
 import { CTAButton } from './CTAButton';
 import { ReceiptSheet } from './ReceiptSheet';
 import { formatPesoStrict } from '../utils/format';
+import { PasswordInput } from './PasswordInput';
 
 /** Checkout for membership dues (new member payment link or renewal). */
 export const DuesPaymentPanel = ({ dues, doneAction }: { dues: DuesPaymentApi; doneAction?: React.ReactNode }) => {
@@ -40,11 +41,11 @@ export const DuesPaymentPanel = ({ dues, doneAction }: { dues: DuesPaymentApi; d
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label>
               <span className="mb-1.5 block text-sm font-medium text-ink">Password <span className="text-maroon-700">*</span></span>
-              <input type="password" autoComplete="new-password" value={dues.password} onChange={(e) => dues.setPassword(e.target.value)} className="field-input" aria-invalid={dues.passwordError ? true : undefined} />
+              <PasswordInput autoComplete="new-password" value={dues.password} onChange={(e) => dues.setPassword(e.target.value)} aria-invalid={dues.passwordError ? true : undefined} />
             </label>
             <label>
               <span className="mb-1.5 block text-sm font-medium text-ink">Type it again <span className="text-maroon-700">*</span></span>
-              <input type="password" autoComplete="new-password" value={dues.confirm} onChange={(e) => dues.setConfirm(e.target.value)} className="field-input" aria-invalid={dues.passwordError ? true : undefined} />
+              <PasswordInput autoComplete="new-password" value={dues.confirm} onChange={(e) => dues.setConfirm(e.target.value)} aria-invalid={dues.passwordError ? true : undefined} />
             </label>
           </div>
           {dues.passwordError ? (

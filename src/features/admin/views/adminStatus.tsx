@@ -12,6 +12,7 @@ const TONE: Record<AnyStatus, Tone> = {
   PENDING_REVIEW: 'warning',
   EXPIRED: 'danger',
   REJECTED: 'danger',
+  TERMINATED: 'neutral',
   FAILED: 'danger',
   USED: 'neutral',
   CANCELLED: 'danger',

@@ -16,7 +16,7 @@ export const useAffiliatesViewModel = () => {
   const list = useInfiniteList<Affiliate>((cursor, signal) => fetchAffiliatesPage(type === 'All' ? null : type, cursor, signal), [type], {
     errorMessage: 'Could not load affiliates.',
   });
-  const { data: typeList } = useAsyncResource<string[]>(() => fetchContentCategories('affiliates'), [], 'Could not load the partner types.');
+  const { data: typeList, isLoading: typesLoading } = useAsyncResource<string[]>(() => fetchContentCategories('affiliates'), [], 'Could not load the partner types.');
 
   return {
     results: list.items,
@@ -27,5 +27,9 @@ export const useAffiliatesViewModel = () => {
     isLoading: list.isLoading,
     error: list.error,
     isPlaceholder: list.items.some((a) => a.isPlaceholder),
+    /** Headline numbers (null while loading). Partners counts the open type. */
+    partnerCount: list.isLoading ? null : (list.total ?? list.items.length),
+    typeCount: typesLoading ? null : typeList.length,
+    benefitCount: list.isLoading ? null : list.items.reduce((n, a) => n + a.memberBenefits.length, 0),
   };
 };

@@ -1,5 +1,6 @@
 import { ShieldCheck } from 'lucide-react';
-import type { Pillar, RequiredDocument } from '../../../shared/models/types';
+import type { RequiredDocument } from '../../../shared/models/types';
+import { MEMBER_BENEFITS } from '../../../shared/models/content/benefits';
 
 const HOW = [
   { t: 'Apply online', b: 'Choose a tier and upload your documents.' },
@@ -28,7 +29,7 @@ const RuledList = ({ title, items, note }: { title: string; items: { t: string; 
 );
 
 /** Left column of the Join page: requirements, process and benefits. */
-export const JoinIntro = ({ pillars, documents }: { pillars: Pillar[]; documents: RequiredDocument[] }) => (
+export const JoinIntro = ({ documents }: { documents: RequiredDocument[] }) => (
   <div className="space-y-10">
     <RuledList
       title="What you’ll need"
@@ -44,6 +45,6 @@ export const JoinIntro = ({ pillars, documents }: { pillars: Pillar[]; documents
         </p>
       }
     />
-    <RuledList title="Membership benefits" items={pillars.map((p) => ({ t: p.title, b: p.body }))} />
+    <RuledList title="Core services & member benefits" items={MEMBER_BENEFITS.map((b) => ({ t: b.title, b: b.body }))} />
   </div>
 );

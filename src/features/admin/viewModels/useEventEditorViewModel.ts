@@ -129,7 +129,7 @@ const PHASE_OF: Partial<Record<EventDraftField, number>> = {
 };
 
 interface EditorOptions {
-  /** Event settings tab: one long form, saved in place (no navigation, no phases). */
+  /** Event settings tab: the same phases, saved in place (stays on the event page after saving). */
   inline?: boolean;
 }
 
@@ -217,7 +217,7 @@ export const useEventEditorViewModel = (eventId: string | null, { inline = false
     const found = validate();
     if (Object.keys(found).length) {
       const first = Math.min(...Object.keys(found).map((k) => PHASE_OF[k as EventDraftField] ?? 0));
-      return inline ? undefined : go(first);
+      return go(first);
     }
     const capacity = draft.capacity.trim() ? Number(draft.capacity) : null;
     const used = event && event.capacity !== null && event.slotsRemaining !== null ? event.capacity - event.slotsRemaining : 0;
@@ -279,7 +279,7 @@ export const useEventEditorViewModel = (eventId: string | null, { inline = false
             }
             if (Object.keys(found).length) {
               setErrors(found);
-              if (!inline) go(Math.min(...Object.keys(found).map((k) => PHASE_OF[k as EventDraftField] ?? 0)));
+              go(Math.min(...Object.keys(found).map((k) => PHASE_OF[k as EventDraftField] ?? 0)));
             }
           }
           throw err;

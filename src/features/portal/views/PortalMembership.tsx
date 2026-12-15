@@ -29,6 +29,12 @@ export const PortalMembership = ({ vm }: { vm: PortalViewModel }) => {
           <div><dt className="text-xs text-slate">{a.status === 'EXPIRED' ? 'Expired on' : 'Valid until'}</dt><dd className="mt-1 font-semibold text-ink">{a.expiresOn ? formatDate(a.expiresOn) : 'Not set'}</dd></div>
         </dl>
         {a.status === 'PENDING_REVIEW' && <Notice className="mt-5">Your application ({a.applicationRef}) is under review. Payment opens once it’s approved.</Notice>}
+        {a.status === 'TERMINATED' && (
+          <Notice tone="warning" className="mt-5">
+            Your membership was ended by the chamber, so member rates, members-only events and files, and your directory listing are no longer available. You can still see your
+            receipts under Payments. If you think this is a mistake, please contact the Secretariat at pccimarikinaorg@gmail.com.
+          </Notice>
+        )}
         {isActive && !vm.renewalDue && !m.showPay && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
             <p className="text-sm text-slate">Renewal reminders are sent by email and SMS 30 days before expiry.</p>

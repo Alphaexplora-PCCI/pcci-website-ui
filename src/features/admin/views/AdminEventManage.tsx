@@ -2,10 +2,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Pencil } from 'lucide-react';
 import { useParams } from 'react-router';
 import { useEventManageViewModel, type EventManageViewModel } from '../viewModels/useEventManageViewModel';
-import { useEventEditorViewModel, type EventEditorViewModel } from '../viewModels/useEventEditorViewModel';
+import { useEventEditorViewModel } from '../viewModels/useEventEditorViewModel';
 import { formatDateTime } from '../../../shared/utils/format';
-import { Btn, Confirm, Content, EmptyState, Field, FormSkeleton, Header, IconBtn, LinkBtn, Modal, Notice, Searchbar, Section, Table, Tabs, Td, TextAction, Tooltip, Tr, TableSkeleton } from './adminUi';
-import { DetailsFields, ProgrammeFields, RsvpFields, TicketFields, WhenFields } from './eventFormSections';
+import { Btn, Confirm, Content, EmptyState, Field, FormSkeleton, Header, IconBtn, LinkBtn, Modal, Notice, Searchbar, Section, Table, Tabs, Td, TextAction, Tooltip, Tr, TableSkeleton, WizardBar } from './adminUi';
+import { EventPhases } from './eventWizardSteps';
 import { StatusBadge } from './adminStatus';
 import { AudienceBadge, StateBadge } from './eventLabels';
 import { Skel } from '../../../shared/components/Skeleton';
@@ -38,7 +38,7 @@ const StateNotices = ({ vm }: { vm: EventManageViewModel }) => {
   );
 };
 
-/* ── Event settings: the event's details (edited in place) and its actions ── */
+/* ── Event settings: the event's phases (saved in place) and its actions ── */
 
 const EventActions = ({ vm }: { vm: EventManageViewModel }) => {
   const s = vm.summary!;
@@ -74,11 +74,6 @@ const EventActions = ({ vm }: { vm: EventManageViewModel }) => {
             </Btn>
           </ActionRow>
         )}
-        <ActionRow title="Duplicate" body="Start a new draft with the same details.">
-          <Btn size="S" variant="tertiary" loading={vm.busy === 'duplicate'} onClick={() => void vm.duplicate()}>
-            Duplicate
-          </Btn>
-        </ActionRow>
         {!e.isDraft && (e.status === 'past' || e.cancelled || e.archived) && (
           <ActionRow title={e.archived ? 'Restore' : 'Archive'} body={e.archived ? 'Bring it back to the event lists.' : 'Tidy it out of your working lists. The website is unaffected.'}>
             <Btn size="S" variant="tertiary" loading={vm.busy === 'archive'} onClick={() => void vm.toggleArchive()}>
@@ -105,22 +100,11 @@ const EventActions = ({ vm }: { vm: EventManageViewModel }) => {
   );
 };
 
-const WhoCanSee = ({ vm, editor }: { vm: EventManageViewModel; editor: EventEditorViewModel }) => {
-  const s = vm.summary!;
-  const e = s.event;
-  // The type can change only until the first registration or RSVP.
-  const canSwitch = s.ticketsSold === 0 && s.cancelledTickets === 0 && !(s.rsvp && s.rsvp.attending + s.rsvp.declined > 0);
+const WhoCanSee = ({ vm, typeLocked }: { vm: EventManageViewModel; typeLocked: boolean }) => {
+  const e = vm.summary!.event;
   return (
     <Section title="Who can see it">
       <div className="space-y-3 text-sm text-adm-text">
-        {canSwitch && (
-          <Field label="Event type" hint="Can be changed until the first registration or RSVP. Save to apply.">
-            <select value={editor.draft.visibility} onChange={(ev) => editor.set('visibility', ev.target.value as 'public' | 'members')} className="adm-input">
-              <option value="public">Public event (website)</option>
-              <option value="members">Members only (Member Portal)</option>
-            </select>
-          </Field>
-        )}
         {vm.membersOnly ? (
           <>
             <p>
@@ -136,55 +120,49 @@ const WhoCanSee = ({ vm, editor }: { vm: EventManageViewModel; editor: EventEdit
             <strong className="font-medium text-adm-strong">Public.</strong> {e.isDraft ? 'Once published, it is listed' : 'Listed'} on the website’s Events page for everyone. Members get the member price when signed in.
           </p>
         )}
+        <p className="text-[13px] text-adm-muted">
+          {typeLocked ? 'The type is fixed now that people have registered or answered.' : 'To change it, open phase 1, Event type, then save on Review.'}
+        </p>
       </div>
     </Section>
   );
 };
 
+/** Event settings: the same phases as the event wizard, saved in place, with the event's actions beside them. */
 const EventSettings = ({ vm }: { vm: EventManageViewModel }) => {
   const editor = useEventEditorViewModel(vm.summary!.event.id, { inline: true });
   if (editor.loading) return <FormSkeleton fields={6} aside />;
-  const e = vm.summary!.event;
+  const s = vm.summary!;
+  // The type can change only until the first registration or RSVP.
+  const typeLocked = s.ticketsSold > 0 || s.cancelledTickets > 0 || !!(s.rsvp && s.rsvp.attending + s.rsvp.declined > 0);
+  const last = editor.steps.length - 1;
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <form
-        className="min-w-0 space-y-6"
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          void editor.save(editor.isDraftEvent);
-        }}
-      >
-        <DetailsFields vm={editor} />
-        <WhenFields vm={editor} />
-        {editor.membersOnly ? <RsvpFields vm={editor} /> : <TicketFields vm={editor} />}
-        <ProgrammeFields vm={editor} />
-        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 border-t border-adm-line bg-adm-ground/95 px-1 py-3 backdrop-blur">
-          <p className="text-[13px] text-adm-muted" role="status">
-            {editor.errorCount > 0
-              ? editor.errorCount === 1
-                ? 'One thing needs fixing before saving.'
-                : `${editor.errorCount} things need fixing before saving.`
-              : editor.dirty
-                ? 'Unsaved changes.'
-                : e.isDraft
-                  ? 'Saved as a draft. Publish it under Event actions.'
-                  : 'All changes saved. They show on the website right away.'}
-          </p>
-          <div className="flex gap-2">
+      <div className="min-w-0 space-y-6">
+        <EventPhases vm={editor} typeLocked={typeLocked} />
+        <WizardBar step={editor.step} total={editor.steps.length} onBack={() => editor.go(editor.step - 1)} busy={!!editor.busy}>
+          <div className="flex items-center gap-2">
             {editor.dirty && (
               <Btn variant="tertiary" onClick={editor.reset} disabled={!!editor.busy}>
                 Discard
               </Btn>
             )}
-            <Btn type="submit" loading={editor.busy === 'save' || editor.busy === 'draft'} disabled={!editor.dirty}>
-              Save changes
-            </Btn>
+            {editor.step < last ? (
+              <Btn onClick={editor.next}>Next</Btn>
+            ) : (
+              <Btn loading={editor.busy === 'save' || editor.busy === 'draft'} disabled={!editor.dirty} onClick={() => void editor.save(editor.isDraftEvent)}>
+                Save changes
+              </Btn>
+            )}
           </div>
-        </div>
-      </form>
+        </WizardBar>
+        <p className="text-[13px] text-adm-muted" role="status">
+          {editor.dirty ? 'Unsaved changes. Save them on Review.' : s.event.isDraft ? 'Saved as a draft. Publish it under Event actions.' : 'All changes saved. They show on the website right away.'}
+        </p>
+      </div>
       <div className="space-y-6 xl:sticky xl:top-6">
         <EventActions vm={vm} />
-        <WhoCanSee vm={vm} editor={editor} />
+        <WhoCanSee vm={vm} typeLocked={typeLocked} />
       </div>
     </div>
   );
@@ -500,6 +478,11 @@ export const AdminEventManage = () => {
         back={back}
         actions={
           <>
+            <Tooltip text="Start a new draft with the same details, tickets and programme. Set its date, then publish it.">
+              <Btn variant="tertiary" loading={vm.busy === 'duplicate'} onClick={() => void vm.duplicate()}>
+                Duplicate
+              </Btn>
+            </Tooltip>
             {vm.membersOnly ? (
               <Btn variant="tertiary" onClick={() => void vm.copyInvitation()}>
                 Copy invitation link

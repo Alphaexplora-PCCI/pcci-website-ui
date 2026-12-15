@@ -5,8 +5,9 @@ import { fetchMemberBySlug, updateMemberProfile, uploadMemberLogo } from '../../
 import { errorMessage } from '../../../shared/models/http';
 import type { Member } from '../../../shared/models/types';
 import { isEmail } from '../../../shared/utils/validation';
+import { INDUSTRY_NAMES, OTHER_INDUSTRY } from '../../../shared/models/content/industries';
 
-type Editable = Pick<Member, 'tagline' | 'description' | 'products' | 'address' | 'phone' | 'email' | 'website' | 'facebook' | 'perk' | 'logoUrl'>;
+type Editable = Pick<Member, 'industry' | 'tagline' | 'description' | 'products' | 'address' | 'phone' | 'email' | 'website' | 'facebook' | 'perk' | 'logoUrl'> & { industryOther: string };
 
 /** ViewModel for Portal › Business profile (the public directory listing). */
 export const useProfileEditorViewModel = () => {
@@ -26,7 +27,9 @@ export const useProfileEditorViewModel = () => {
   if (member && loadedFor !== member.slug) {
     setLoadedFor(member.slug);
     const { tagline, description, products, address, phone, email, website, facebook, perk, logoUrl } = member;
-    setDraft({ tagline, description, products, address, phone, email, website, facebook, perk, logoUrl });
+    // Older listings may hold an industry outside the list; the member then picks one.
+    const industry = INDUSTRY_NAMES.includes(member.industry) ? member.industry : '';
+    setDraft({ industry, industryOther: member.industryOther ?? '', tagline, description, products, address, phone, email, website, facebook, perk, logoUrl });
   }
 
   // Revoke object URLs we create for logo previews.
@@ -59,11 +62,15 @@ export const useProfileEditorViewModel = () => {
   };
   const removeProduct = (p: string) => draft && set('products', draft.products.filter((x) => x !== p));
 
-  const preview = useMemo<Member | null>(() => (member && draft ? { ...member, ...draft } : null), [member, draft]);
+  const preview = useMemo<Member | null>(() => (member && draft ? { ...member, ...draft, industry: draft.industry || member.industry } : null), [member, draft]);
+  /** The industry an older listing still shows, when it is not one of the PSIC sections. */
+  const legacyIndustry = member && !INDUSTRY_NAMES.includes(member.industry) ? member.industry : null;
 
   const save = async () => {
     if (!draft || !member) return;
     const e: Partial<Record<keyof Editable, string>> = {};
+    if (!INDUSTRY_NAMES.includes(draft.industry)) e.industry = 'Choose your industry.';
+    if (draft.industry === OTHER_INDUSTRY && !draft.industryOther.trim()) e.industryOther = 'Please say what your business does.';
     if (draft.tagline.trim().length < 3) e.tagline = 'Add a short tagline.';
     if (draft.description.trim().length < 20) e.description = 'Describe your business in at least 20 characters.';
     if (draft.email && !isEmail(draft.email)) e.email = 'Check the email address.';
@@ -75,7 +82,7 @@ export const useProfileEditorViewModel = () => {
     setSaveError(null);
     try {
       const logoUrl = logoFile ? await uploadMemberLogo(logoFile) : draft.logoUrl;
-      await updateMemberProfile({ ...draft, logoUrl });
+      await updateMemberProfile({ ...draft, industryOther: draft.industry === OTHER_INDUSTRY ? draft.industryOther.trim() : null, logoUrl });
       setLogoFile(null);
       setDraft((d) => (d ? { ...d, logoUrl } : d));
       setStatus('saved');
@@ -85,5 +92,25 @@ export const useProfileEditorViewModel = () => {
     }
   };
 
-  return { account, member, preview, isLoading, draft, set, setLogo, productInput, setProductInput, addProduct, removeProduct, errors, status, saveError, save, canEdit: account?.status === 'ACTIVE' && Boolean(slug) };
+  return {
+    account,
+    member,
+    preview,
+    isLoading,
+    draft,
+    set,
+    setLogo,
+    productInput,
+    setProductInput,
+    addProduct,
+    removeProduct,
+    errors,
+    status,
+    saveError,
+    save,
+    legacyIndustry,
+    otherIndustry: draft?.industry === OTHER_INDUSTRY,
+    canEdit: account?.status === 'ACTIVE' && Boolean(slug),
+    terminated: account?.status === 'TERMINATED',
+  };
 };

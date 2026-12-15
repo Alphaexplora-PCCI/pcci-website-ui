@@ -11,6 +11,7 @@ const TONE: Record<AnyStatus, string> = {
   PENDING_REVIEW: 'bg-gold-50 text-gold-500 ring-gold-500/30',
   EXPIRED: 'bg-maroon-700/5 text-maroon-700 ring-maroon-700/20',
   REJECTED: 'bg-maroon-700/5 text-maroon-700 ring-maroon-700/20',
+  TERMINATED: 'bg-surface text-slate ring-line',
   FAILED: 'bg-maroon-700/5 text-maroon-700 ring-maroon-700/20',
   USED: 'bg-surface text-slate ring-line',
   CANCELLED: 'bg-maroon-700/5 text-maroon-700 ring-maroon-700/20',

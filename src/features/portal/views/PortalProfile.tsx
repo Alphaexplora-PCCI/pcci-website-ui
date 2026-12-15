@@ -7,6 +7,7 @@ import { MemberLogo } from '../../../shared/components/MemberLogo';
 import { CTAButton } from '../../../shared/components/CTAButton';
 import { Notice } from '../../../shared/components/Notice';
 import { PanelSkeleton } from '../../../shared/components/Skeleton';
+import { INDUSTRY_GROUPS } from '../../../shared/models/content/industries';
 
 const Err = ({ msg }: { msg?: string }) => (msg ? <span className="mt-1 block text-sm font-medium text-maroon-700">{msg}</span> : null);
 
@@ -18,8 +19,17 @@ export const PortalProfile = () => {
     return (
       <section className="rounded-2xl border border-line bg-white p-8 text-center">
         <Lock className="mx-auto h-8 w-8 text-slate" />
-        <h2 className="mt-3 text-lg font-bold text-navy-900">Your directory profile unlocks when your membership is active</h2>
-        <p className="mt-1 text-slate">Once activated, your business is published in the Members Directory and you can edit it here.</p>
+        {vm.terminated ? (
+          <>
+            <h2 className="mt-3 text-lg font-bold text-navy-900">Your membership has ended</h2>
+            <p className="mt-1 text-slate">Your listing is no longer in the Members Directory. If you think this is a mistake, please contact the Secretariat.</p>
+          </>
+        ) : (
+          <>
+            <h2 className="mt-3 text-lg font-bold text-navy-900">Your directory profile unlocks when your membership is active</h2>
+            <p className="mt-1 text-slate">Once activated, your business is published in the Members Directory and you can edit it here.</p>
+          </>
+        )}
         <div className="mt-5 flex justify-center"><CTAButton to="/portal/membership" tone="navy">View membership</CTAButton></div>
       </section>
     );
@@ -58,6 +68,54 @@ export const PortalProfile = () => {
             <p className="mt-1 text-xs text-slate">Square PNG, JPG or WebP · up to 2 MB</p>
             <Err msg={vm.errors.logoUrl} />
           </div>
+        </div>
+
+        <div>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-ink">
+              Industry <span className="text-maroon-700">*</span>
+            </span>
+            <select
+              value={d.industry}
+              onChange={(e) => vm.set('industry', e.target.value)}
+              className="field-input cursor-pointer"
+              aria-invalid={vm.errors.industry ? true : undefined}
+            >
+              <option value="" disabled>
+                Select your industry
+              </option>
+              {INDUSTRY_GROUPS.map((g) => (
+                <optgroup key={g.numeral} label={`${g.numeral}. ${g.name}`}>
+                  {g.sections.map((s) => (
+                    <option key={s.code} value={s.name}>
+                      {s.code}. {s.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <Err msg={vm.errors.industry} />
+          {vm.legacyIndustry && !d.industry && (
+            <span className="mt-1 block text-xs text-slate">Your listing currently shows “{vm.legacyIndustry}”. Choose the industry that fits best.</span>
+          )}
+          {vm.otherIndustry && (
+            <label className="mt-3 block">
+              <span className="mb-1.5 block text-sm font-semibold text-ink">
+                Please specify <span className="text-maroon-700">*</span>
+              </span>
+              <input
+                value={d.industryOther}
+                onChange={(e) => vm.set('industryOther', e.target.value)}
+                maxLength={100}
+                placeholder="e.g. Laundry services, event styling"
+                className="field-input"
+                aria-invalid={vm.errors.industryOther ? true : undefined}
+              />
+              <Err msg={vm.errors.industryOther} />
+              <span className="mt-1 block text-xs text-slate">Shown as your industry in the Members Directory.</span>
+            </label>
+          )}
         </div>
 
         <label className="block">

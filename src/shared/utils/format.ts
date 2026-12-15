@@ -1,4 +1,5 @@
 /** Pure formatting helpers. */
+import { industryShort } from '../models/content/industries';
 import type { ChamberEvent, MembershipStatus, PaymentMethodId, PaymentStatus } from '../models/types';
 
 const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 });
@@ -28,12 +29,21 @@ export const daysUntil = (iso: string | null): number | null => {
   return Math.ceil(ms / 86_400_000);
 };
 
+/** A listing's industry as shown: what the business does when it chose "Other service activities". */
+export const industryLabel = (m: { industry: string; industryOther?: string | null }): string =>
+  m.industry === 'Other service activities' && m.industryOther ? m.industryOther : m.industry;
+
+/** The same, shortened for tags and chips. */
+export const industryTag = (m: { industry: string; industryOther?: string | null }): string =>
+  m.industry === 'Other service activities' && m.industryOther ? m.industryOther : industryShort(m.industry);
+
 export const membershipStatusLabel: Record<MembershipStatus, string> = {
   PENDING_REVIEW: 'Under review',
   APPROVED_FOR_PAYMENT: 'Approved, awaiting payment',
   ACTIVE: 'Active',
   EXPIRED: 'Expired',
   REJECTED: 'Not approved',
+  TERMINATED: 'Terminated',
 };
 
 export const paymentStatusLabel: Record<PaymentStatus, string> = {

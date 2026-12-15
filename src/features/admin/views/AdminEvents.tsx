@@ -3,7 +3,7 @@ import { AUDIENCES, EVENT_TABS, useAdminEventsViewModel } from '../viewModels/us
 import { formatPesoStrict } from '../../../shared/utils/format';
 import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
 import type { AdminEventSummary } from '../../../shared/models/types';
-import { Badge, Confirm, Content, EmptyState, Header, LinkBtn, Searchbar, Table, Tabs, Td, TextAction, Tr, TableSkeleton } from './adminUi';
+import { Badge, Confirm, Content, EmptyState, Header, LinkBtn, Searchbar, Table, Tabs, Td, TextAction, Tooltip, Tr, TableSkeleton } from './adminUi';
 import { AudienceBadge, StateBadge } from './eventLabels';
 
 const HEAD = [
@@ -40,7 +40,8 @@ const Turnout = ({ s }: { s: AdminEventSummary }) => {
 
 /**
  * Events, the organizer's list: one tab per stage, a filter for who can see
- * the event (public website or members only), and the everyday actions.
+ * the event (public website or members only). Rows keep only Publish (drafts),
+ * Edit and Delete; check-in, duplicate and the rest are on the event's page.
  */
 export const AdminEvents = () => {
   const vm = useAdminEventsViewModel();
@@ -95,7 +96,6 @@ export const AdminEvents = () => {
             <Table head={HEAD}>
               {vm.visible.map((s) => {
                 const e = s.event;
-                const live = !e.isDraft && !e.cancelled && !e.archived && e.status === 'upcoming';
                 const canDelete = e.isDraft || (s.ticketsSold === 0 && !s.rsvp?.attending);
                 return (
                   <Tr key={e.id} onClick={() => navigate(e.id)}>
@@ -124,27 +124,25 @@ export const AdminEvents = () => {
                     <Td stop className="hidden text-right sm:table-cell">
                       <div className="flex justify-end gap-4">
                         {e.isDraft && (
-                          <TextAction label={`Publish ${e.title}`} tone="link" disabled={vm.busy === `publish-${e.id}`} onClick={() => void vm.publish(e)}>
-                            Publish
-                          </TextAction>
-                        )}
-                        {live && (
-                          <TextAction label={`Door check-in for ${e.title}`} onClick={() => navigate(`${e.id}?tab=checkin`)}>
-                            Check-in
-                          </TextAction>
+                          <Tooltip text={e.visibility === 'members' ? 'Publish this draft: active members can see it and RSVP.' : 'Publish this draft: it appears on the website’s Events page and registration opens.'}>
+                            <TextAction label={`Publish ${e.title}`} tone="link" disabled={vm.busy === `publish-${e.id}`} onClick={() => void vm.publish(e)}>
+                              Publish
+                            </TextAction>
+                          </Tooltip>
                         )}
                         {!e.archived && (
-                          <TextAction label={`Edit ${e.title}`} onClick={() => navigate(`${e.id}?tab=settings`)}>
-                            Edit
-                          </TextAction>
+                          <Tooltip text="Change the event’s details, date, tickets or programme.">
+                            <TextAction label={`Edit ${e.title}`} onClick={() => navigate(`${e.id}?tab=settings`)}>
+                              Edit
+                            </TextAction>
+                          </Tooltip>
                         )}
-                        <TextAction label={`Duplicate ${e.title}`} disabled={vm.busy === `dup-${e.id}`} onClick={() => void vm.duplicate(e)}>
-                          Duplicate
-                        </TextAction>
                         {canDelete && (
-                          <TextAction label={`Delete ${e.title}`} tone="danger" onClick={() => vm.setToDelete(s)}>
-                            Delete
-                          </TextAction>
+                          <Tooltip text="Remove this event for good. Only possible while nobody holds a ticket or has RSVP’d.">
+                            <TextAction label={`Delete ${e.title}`} tone="danger" onClick={() => vm.setToDelete(s)}>
+                              Delete
+                            </TextAction>
+                          </Tooltip>
                         )}
                       </div>
                     </Td>

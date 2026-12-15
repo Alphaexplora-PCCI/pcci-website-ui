@@ -22,7 +22,7 @@ export const Join = memo(() => {
       </PageHeader>
       <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-5 pb-24 pt-4 sm:px-8 lg:grid-cols-12 lg:gap-12">
         <div className="order-2 lg:order-1 lg:col-span-5">
-          <JoinIntro pillars={vm.pillars} documents={vm.requiredDocuments} />
+          <JoinIntro documents={vm.requiredDocuments} />
         </div>
         <div className="order-1 lg:order-2 lg:col-span-7">
           <MembershipForm vm={vm} />

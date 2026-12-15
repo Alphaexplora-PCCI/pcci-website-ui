@@ -3,91 +3,118 @@ import { formatDate, formatPesoStrict, paymentMethodLabel, paymentStatusLabel } 
 import { Seal } from './Seal';
 import { getOrContact, getSiteConfig } from '../models/apiService';
 
+const longDate = (ymd: string) => formatDate(ymd, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+/** When the payment was made: date and time (Manila) when recorded, else the date. */
+const paidAt = (p: PaymentRecord) =>
+  p.createdAt
+    ? new Date(p.createdAt).toLocaleString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
+    : longDate(p.date);
+
+const cell = 'border border-line px-3 py-2';
+
 /**
- * Acknowledgement Receipt: the system's record that a payment was received.
- * Not a BIR Official Receipt or Sales/Service Invoice; for one, the payer
- * visits the main office or messages the chamber (see the note at the end).
+ * Acknowledgement Receipt: the system's record that a payment was received,
+ * laid out like a billing statement (header, receipt band, received from,
+ * items, payment ledger, note). Not a BIR Official Receipt or
+ * Sales/Service Invoice; for one, the payer visits the main office or
+ * messages the chamber (see the note at the end).
  */
 export const AcknowledgementReceipt = ({ payment }: { payment: PaymentRecord }) => {
   const site = getSiteConfig();
-  // Only older records carry invoice details (the website no longer collects them).
-  const invoice = payment.invoiceRequested ?? Boolean(payment.billing.businessName || payment.billing.tin);
+  const paid = payment.status === 'PAID';
+  const reference = (payment.context?.kind === 'event' && payment.context.registrationRef) || payment.receiptNo;
   return (
-    <article className="mx-auto max-w-2xl rounded-xl border border-line bg-white p-6 text-sm text-ink sm:p-8">
-      <header className="flex items-start justify-between gap-4 border-b border-line pb-5">
+    <article className="mx-auto max-w-2xl bg-white p-6 text-[13px] text-ink [print-color-adjust:exact] sm:p-8">
+      {/* Header: chamber on the left; status, legal name and address on the right */}
+      <header className="flex items-start justify-between gap-6">
         <div className="flex items-center gap-3">
-          <Seal size={52} />
-          <div>
-            <p className="font-bold text-navy-900">{site.legalName}</p>
-            <p className="text-xs text-slate">{site.address}</p>
-          </div>
+          <Seal size={56} />
+          <p className="text-lg leading-tight font-extrabold text-navy-900">{site.shortName}</p>
         </div>
-        <div className="text-right">
-          <p className="text-xs font-semibold tracking-wide text-slate uppercase">Acknowledgement Receipt</p>
-          <p className="font-bold text-navy-900">{payment.receiptNo}</p>
-          <p className="text-xs text-slate">{formatDate(payment.date)}</p>
-          {payment.orNumber && (
-            <p className="mt-1 text-xs font-semibold text-navy-900">OR / Invoice no. {payment.orNumber}</p>
-          )}
+        <div className="max-w-[19rem] text-right">
+          <p className={`text-4xl leading-none font-extrabold tracking-wide uppercase ${paid ? 'text-navy-900' : 'text-maroon-700'}`}>{paymentStatusLabel[payment.status]}</p>
+          <p className="mt-3 font-semibold">{site.legalName}</p>
+          <p className="text-slate">{site.address}</p>
         </div>
       </header>
 
-      <div className="grid gap-5 py-5 sm:grid-cols-2">
-        {invoice && (
-          <div>
-            <p className="text-xs font-semibold tracking-wide text-slate uppercase">Invoice to</p>
-            <p className="mt-1 font-semibold">{payment.billing.businessName}</p>
-            <p className="text-slate">{payment.billing.businessAddress}</p>
-            {/* Masked by the API (XXX-XXX-000-000). */}
-            <p className="text-slate">TIN {payment.billing.tin}</p>
-          </div>
-        )}
-        <div>
-          <p className="text-xs font-semibold tracking-wide text-slate uppercase">Contact person</p>
-          <p className="mt-1 font-semibold">
-            {payment.payer.firstName} {payment.payer.lastName}
-          </p>
-          <p className="text-slate">{payment.payer.email}</p>
-          <p className="text-slate">{payment.payer.contactNumber}</p>
-        </div>
+      {/* Receipt band */}
+      <div className="mt-6 bg-gold-50 px-4 py-3">
+        <p className="text-base font-bold text-navy-900">Acknowledgement Receipt #{payment.receiptNo}</p>
+        <p className="text-xs text-slate">Receipt Date: {longDate(payment.date)}</p>
+        <p className="text-xs text-slate">Status: {paymentStatusLabel[payment.status]}</p>
+        {payment.orNumber && <p className="text-xs text-slate">OR no.: {payment.orNumber}</p>}
       </div>
 
-      <table className="w-full text-left">
+      {/* Received from */}
+      <div className="mt-5">
+        <p className="text-xs font-semibold">Received From</p>
+        <p className="text-xs text-slate">
+          {payment.payer.firstName} {payment.payer.lastName}
+        </p>
+        <p className="text-xs text-slate">{payment.payer.email}</p>
+        {payment.payer.contactNumber && <p className="text-xs text-slate">{payment.payer.contactNumber}</p>}
+      </div>
+
+      <h2 className="mt-8 text-center text-xl font-extrabold tracking-wide text-navy-900 uppercase">Acknowledgement Receipt</h2>
+
+      {/* Items */}
+      <table className="mt-4 w-full border-collapse text-left">
         <thead>
-          <tr className="border-y border-line text-xs tracking-wide text-slate uppercase">
-            <th className="py-2 font-semibold">Description</th>
-            <th className="py-2 text-right font-semibold">Qty</th>
-            <th className="py-2 text-right font-semibold">Amount</th>
+          <tr className="bg-surface/60">
+            <th className={`${cell} text-center font-semibold`}>Description</th>
+            <th className={`${cell} w-32 text-right font-semibold`}>Total</th>
           </tr>
         </thead>
         <tbody>
           {payment.items.map((i) => (
-            <tr key={i.label} className="border-b border-line">
-              <td className="py-2.5">{i.label}</td>
-              <td className="py-2.5 text-right">{i.quantity}</td>
-              <td className="py-2.5 text-right">{formatPesoStrict(i.quantity * i.unitPrice)}</td>
+            <tr key={i.label}>
+              <td className={cell}>
+                {i.label}
+                {i.quantity > 1 && <span className="text-slate"> ({i.quantity} × {formatPesoStrict(i.unitPrice)})</span>}
+              </td>
+              <td className={`${cell} text-right font-semibold`}>{formatPesoStrict(i.quantity * i.unitPrice)}</td>
             </tr>
           ))}
-        </tbody>
-        <tfoot>
           <tr>
-            <td colSpan={2} className="pt-3 text-right font-semibold">Total</td>
-            <td className="pt-3 text-right text-lg font-extrabold text-navy-900">{formatPesoStrict(payment.total)}</td>
+            <td className={`${cell} text-right font-semibold`}>Subtotal</td>
+            <td className={`${cell} text-right font-semibold`}>{formatPesoStrict(payment.total)}</td>
           </tr>
-        </tfoot>
+          <tr>
+            <td className={`${cell} text-right font-semibold`}>Total</td>
+            <td className={`${cell} text-right font-bold`}>{formatPesoStrict(payment.total)}</td>
+          </tr>
+        </tbody>
       </table>
 
-      <dl className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-surface p-4">
-        <div><dt className="text-xs text-slate">Payment method</dt><dd className="font-semibold">{paymentMethodLabel[payment.method]}</dd></div>
-        <div><dt className="text-xs text-slate">Status</dt><dd className="font-semibold">{paymentStatusLabel[payment.status]}</dd></div>
-      </dl>
-      {payment.orNumber && (
-        <dl className="mt-3 rounded-lg border border-line p-4">
-          <dt className="text-xs text-slate">OR / Invoice no.</dt>
-          <dd className="font-semibold">{payment.orNumber}</dd>
-        </dl>
-      )}
-      <p className="mt-5 text-xs leading-relaxed text-slate">
+      {/* Ledger: how it was paid */}
+      <h3 className="mt-8 text-center text-base font-bold text-navy-900">Ledger</h3>
+      <table className="mt-3 w-full border-collapse text-left">
+        <thead>
+          <tr className="bg-surface/60">
+            <th className={`${cell} text-center font-semibold`}>Date</th>
+            <th className={`${cell} text-center font-semibold`}>Payment method</th>
+            <th className={`${cell} text-center font-semibold`}>Reference</th>
+            <th className={`${cell} text-right font-semibold`}>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className={`${cell} text-center`}>{paidAt(payment)}</td>
+            <td className={`${cell} text-center`}>{paymentMethodLabel[payment.method]}</td>
+            <td className={`${cell} text-center`}>{reference}</td>
+            <td className={`${cell} text-right`}>{formatPesoStrict(payment.total)}</td>
+          </tr>
+          <tr className="bg-surface/60">
+            <td colSpan={3} className="px-3 py-1.5 text-right font-semibold">Balance</td>
+            <td className="px-3 py-1.5 text-right font-semibold">{formatPesoStrict(paid ? 0 : payment.total)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* Note */}
+      <p className="mt-8 text-xs leading-relaxed text-slate">
         This is a system-generated Acknowledgement Receipt of your payment. It is not a BIR Official Receipt or Sales/Service Invoice.
         {!payment.orIssued && (
           <>

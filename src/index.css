@@ -341,19 +341,25 @@
   }
 }
 
-/* Printing documents (receipts, certificates, IDs, e-tickets) */
+/* Printing documents (receipts, certificates, IDs, e-tickets).
+   PrintSheet puts a copy of the document in .print-portal, directly in
+   <body>; when printing, it is the only thing shown. */
+.print-portal {
+  display: none;
+}
 @media print {
-  body * {
-    visibility: hidden !important;
+  @page {
+    margin: 12mm;
   }
-  .print-area,
-  .print-area * {
-    visibility: visible !important;
+  html,
+  body {
+    background: #fff !important;
   }
-  .print-area {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
+  body > *:not(.print-portal) {
+    display: none !important;
+  }
+  .print-portal {
+    display: block;
   }
 }
 

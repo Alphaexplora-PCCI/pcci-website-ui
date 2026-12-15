@@ -13,7 +13,7 @@ import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type Rea
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { useLenis } from 'lenis/react';
-import { Loader2, Lock, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Lock, Search, X } from 'lucide-react';
 import { Skel, SkeletonGroup } from '../../../shared/components/Skeleton';
 
 /* ── Page layout ─────────────────────────────────────── */
@@ -248,6 +248,80 @@ export const Tooltip = ({ text, children }: { text: ReactNode; children: ReactNo
   );
 };
 
+/* ── Pagination ──────────────────────────────────────── */
+
+/** Page numbers to show: all of them when few, else first, last and the neighbours of the current page. */
+const pageItems = (page: number, count: number): (number | 'gap')[] => {
+  if (count <= 7) return Array.from({ length: count }, (_, i) => i + 1);
+  const near = [page - 1, page, page + 1].filter((p) => p > 1 && p < count);
+  if (page <= 3) near.push(2, 3, 4);
+  if (page >= count - 2) near.push(count - 3, count - 2, count - 1);
+  const pages = [...new Set([1, ...near, count])].filter((p) => p >= 1 && p <= count).sort((a, b) => a - b);
+  return pages.flatMap((p, i) => (i > 0 && p - pages[i - 1]! > 1 ? (['gap', p] as const) : ([p] as const)));
+};
+
+/**
+ * Numbered pages under a table: "Showing 11–20 of 47 members", then
+ * Previous, the page numbers and Next. With a single page only the count shows.
+ */
+export const Pagination = ({
+  page,
+  pageCount,
+  total,
+  pageSize,
+  noun,
+  onChange,
+  busy,
+}: {
+  page: number;
+  pageCount: number;
+  total: number;
+  pageSize: number;
+  /** Singular and plural, e.g. ['member', 'members']. */
+  noun: [string, string];
+  onChange: (page: number) => void;
+  busy?: boolean;
+}) => {
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
+  const btn = 'inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-[3px] px-2 text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-40';
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-[13px] text-adm-muted" aria-live="polite">
+        {total === 0 ? `No ${noun[1]}` : pageCount <= 1 ? `${total} ${total === 1 ? noun[0] : noun[1]}` : `Showing ${from}–${to} of ${total} ${noun[1]}`}
+      </p>
+      {pageCount > 1 && (
+        <nav aria-label="Pages" className={`flex items-center gap-1 ${busy ? 'opacity-60' : ''}`}>
+          <button type="button" className={`${btn} text-adm-text hover:bg-adm-subtle`} disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Previous page">
+            <ChevronLeft size={15} aria-hidden /> <span className="hidden sm:inline">Previous</span>
+          </button>
+          {pageItems(page, pageCount).map((p, i) =>
+            p === 'gap' ? (
+              <span key={`gap-${i}`} className="px-1 text-[13px] text-adm-faint" aria-hidden>
+                …
+              </span>
+            ) : (
+              <button
+                key={p}
+                type="button"
+                onClick={() => p !== page && onChange(p)}
+                aria-label={`Page ${p}`}
+                aria-current={p === page ? 'page' : undefined}
+                className={`${btn} ${p === page ? 'bg-adm-strong font-medium text-adm-on-primary' : 'text-adm-text hover:bg-adm-subtle'}`}
+              >
+                {p}
+              </button>
+            ),
+          )}
+          <button type="button" className={`${btn} text-adm-text hover:bg-adm-subtle`} disabled={page >= pageCount} onClick={() => onChange(page + 1)} aria-label="Next page">
+            <span className="hidden sm:inline">Next</span> <ChevronRight size={15} aria-hidden />
+          </button>
+        </nav>
+      )}
+    </div>
+  );
+};
+
 export const Tabs = <T extends string>({
   items,
   value,
@@ -262,14 +336,13 @@ export const Tabs = <T extends string>({
   <div role="tablist" aria-label={label} className="no-scrollbar flex gap-6 overflow-x-auto border-b border-adm-line">
     {items.map((t) => {
       const active = t.id === value;
-      return (
+      const tab = (
         <button
           key={t.id}
           type="button"
           role="tab"
           aria-selected={active}
           aria-disabled={t.disabled || undefined}
-          title={t.hint}
           onClick={() => !t.disabled && onChange(t.id)}
           className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 py-2.5 text-sm transition-colors ${
             active ? 'border-adm-strong font-medium text-adm-strong' : t.disabled ? 'cursor-not-allowed border-transparent text-adm-faint' : 'border-transparent text-adm-muted hover:text-adm-strong'
@@ -279,6 +352,14 @@ export const Tabs = <T extends string>({
           {t.label}
           {t.count === null ? <Skel className="ml-1.5 inline-block! h-2.5 w-3 align-middle" /> : t.count !== undefined && <span className="adm-num ml-1.5 text-[12px] text-adm-faint">{t.count}</span>}
         </button>
+      );
+      // A hint shows as a tooltip on hover or keyboard focus.
+      return t.hint ? (
+        <Tooltip key={t.id} text={t.hint}>
+          {tab}
+        </Tooltip>
+      ) : (
+        tab
       );
     })}
   </div>

@@ -11,6 +11,7 @@ import { EmptyState } from '../../../shared/components/EmptyState';
 import { CTAButton } from '../../../shared/components/CTAButton';
 import { Loader } from '../../../shared/components/Loader';
 import { Gear } from '../../../shared/components/Gear';
+import { industryLabel } from '../../../shared/utils/format';
 
 /** Public member profile page. */
 export const MemberProfile = memo(() => {
@@ -53,7 +54,7 @@ export const MemberProfile = memo(() => {
               <h1 className="text-3xl font-extrabold text-navy-900 sm:text-4xl">{m.businessName}</h1>
               <p className="mt-1 text-lg text-slate">{m.tagline}</p>
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
-                <span className="rounded-full bg-royal-50 px-3 py-1 font-semibold text-royal-600">{m.industry}</span>
+                <span className="rounded-full bg-royal-50 px-3 py-1 font-semibold text-royal-600">{industryLabel(m)}</span>
                 <span className="rounded-full bg-surface px-3 py-1 font-semibold text-slate">{m.businessType}</span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-surface px-3 py-1 font-semibold text-slate"><MapPin className="h-3.5 w-3.5" />{m.barangay}</span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-surface px-3 py-1 font-semibold text-slate"><Calendar className="h-3.5 w-3.5" />Member since {m.memberSince}</span>

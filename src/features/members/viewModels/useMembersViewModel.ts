@@ -2,47 +2,69 @@ import { useState } from 'react';
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 import { useInfiniteList } from '../../../shared/hooks/useInfiniteList';
-import { fetchMemberBySlug, fetchMemberFacets, fetchMembersPage, fetchRelatedMembers } from '../../../shared/models/apiService';
-import type { Industry, Member } from '../../../shared/models/types';
+import { fetchAffiliatesPage, fetchMemberBySlug, fetchMemberFacets, fetchMembersPage, fetchRelatedMembers, fetchUpcomingEvents } from '../../../shared/models/apiService';
+import type { Affiliate, ChamberEvent, Industry, Member } from '../../../shared/models/types';
+import { SECTORS, sectorOf, type Sector } from '../../../shared/models/content/industries';
 
 export type IndustryFilter = Industry | 'All';
 export type TypeFilter = 'All' | 'B2B' | 'B2C';
+export type SectorFilter = Sector | 'All';
 
 const NO_FACETS = { total: 0, hasSamples: false, industries: [] as { value: string; count: number }[], barangays: [] as { value: string; count: number }[] };
 
 /**
- * ViewModel for the Members directory. Search and filters run in the API;
+ * ViewModel for the Members directory. The main filter is the sector
+ * (Agriculture, Industry, Services); a specific industry, barangay and B2B/B2C
+ * sit under "More filters". Search and filters run in the API;
  * results arrive a batch at a time as the visitor scrolls. Typing waits for
  * a short pause, so a search is one request, not one per letter.
  */
 export const useMembersViewModel = () => {
   const [query, setQuery] = useState('');
+  const [sector, setSectorState] = useState<SectorFilter>('All');
   const [industry, setIndustry] = useState<IndustryFilter>('All');
+  const [moreOpen, setMoreOpen] = useState(false);
   const [barangay, setBarangay] = useState('All');
   const [businessType, setBusinessType] = useState<TypeFilter>('All');
   const q = useDebouncedValue(query.trim(), 300);
 
-  const { data: facets } = useAsyncResource(() => fetchMemberFacets(), NO_FACETS);
+  const { data: facets, isLoading: facetsLoading, error: facetsError } = useAsyncResource(() => fetchMemberFacets(), NO_FACETS);
+  // Counts are unknown while loading or when they could not be loaded (shown as a placeholder, never as 0).
+  const noCounts = facetsLoading || Boolean(facetsError);
+
+  /** The industries (with listings) in the chosen sector; a sector with none matches nothing. */
+  const sectorIndustries = sector === 'All' ? facets.industries : facets.industries.filter((f) => sectorOf(f.value) === sector);
+  const sectorKey = sector === 'All' ? '' : sectorIndustries.map((f) => f.value).join('|');
+  /** A new sector starts with all of its industries. */
+  const setSector = (s: SectorFilter) => {
+    setSectorState(s);
+    setIndustry('All');
+  };
+
   const list = useInfiniteList<Member>(
     (cursor, signal) =>
       fetchMembersPage(
         {
           q: q || undefined,
           industry: industry === 'All' ? undefined : industry,
+          industries: industry === 'All' && sector !== 'All' ? (sectorIndustries.length ? sectorIndustries.map((f) => f.value) : ['(none)']) : undefined,
           barangay: barangay === 'All' ? undefined : barangay,
           businessType: businessType === 'All' ? undefined : businessType,
         },
         cursor,
         signal,
       ),
-    [q, industry, barangay, businessType],
+    [q, industry, barangay, businessType, sectorKey],
     { errorMessage: 'Could not load the directory.' },
   );
 
-  const activeFilters = [industry !== 'All', barangay !== 'All', businessType !== 'All', query.trim() !== ''].filter(Boolean).length;
+  /** Filters under "More filters" that are set (shown on the button). */
+  const moreFilters = [industry !== 'All', barangay !== 'All', businessType !== 'All'].filter(Boolean).length;
+  const activeFilters = moreFilters + [sector !== 'All', query.trim() !== ''].filter(Boolean).length;
 
   const clear = () => {
     setQuery('');
+    setSectorState('All');
     setIndustry('All');
     setBarangay('All');
     setBusinessType('All');
@@ -52,7 +74,20 @@ export const useMembersViewModel = () => {
     total: facets.total,
     results: list.items,
     resultCount: list.total ?? list.items.length,
-    industries: ['All', ...facets.industries.map((f) => f.value)] as IndustryFilter[],
+    /** Sector buttons: All, Agriculture, Industry, Services, each with its number of listings (null while unknown). */
+    sectors: [
+      { value: 'All' as SectorFilter, count: noCounts ? null : facets.total },
+      ...SECTORS.map((s) => ({ value: s as SectorFilter, count: noCounts ? null : facets.industries.filter((f) => sectorOf(f.value) === s).reduce((n, f) => n + f.count, 0) })),
+    ].filter((s) => s.value === 'All' || s.value === sector || s.count !== 0), // a sector with no members yet is left out
+    sector,
+    setSector,
+    /** Industries to pick from under "More filters" (those of the chosen sector). */
+    industries: ['All', ...sectorIndustries.map((f) => f.value)] as IndustryFilter[],
+    moreOpen,
+    toggleMore: () => setMoreOpen((o) => !o),
+    moreFilters,
+    /** Headline numbers for the stats strip (null while loading). */
+    stats: noCounts ? null : { members: facets.total, industries: facets.industries.length, barangays: facets.barangays.length },
     barangays: ['All', ...facets.barangays.map((f) => f.value)],
     query,
     setQuery,
@@ -69,6 +104,22 @@ export const useMembersViewModel = () => {
     isPlaceholder: facets.hasSamples,
     more: list,
   };
+};
+
+/**
+ * The rest of the directory page: partner institutions (the strip under the
+ * hero, and their count) and the chamber's next event (the banner).
+ */
+export const useDirectoryExtrasViewModel = () => {
+  const { data: partners, isLoading: partnersLoading } = useAsyncResource<{ items: Affiliate[]; total: number }>(
+    async (signal) => {
+      const page = await fetchAffiliatesPage(null, null, signal);
+      return { items: page.items, total: page.total ?? page.items.length };
+    },
+    { items: [], total: 0 },
+  );
+  const { data: upcoming } = useAsyncResource<ChamberEvent[]>((signal) => fetchUpcomingEvents(1, signal), []);
+  return { partners: partners.items.slice(0, 6), partnerCount: partnersLoading ? null : partners.total, nextEvent: upcoming[0] ?? null };
 };
 
 /**

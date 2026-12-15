@@ -109,7 +109,8 @@ export interface Supporter {
 
 /* ── Membership ──────────────────────────────────────── */
 
-export type MembershipStatus = 'PENDING_REVIEW' | 'APPROVED_FOR_PAYMENT' | 'ACTIVE' | 'EXPIRED' | 'REJECTED';
+/** TERMINATED: ended by the chamber (Admin › Members › Terminate); can be reinstated. */
+export type MembershipStatus = 'PENDING_REVIEW' | 'APPROVED_FOR_PAYMENT' | 'ACTIVE' | 'EXPIRED' | 'REJECTED' | 'TERMINATED';
 
 export type TierId = 'micro' | 'small' | 'medium' | 'large' | 'associate';
 
@@ -131,15 +132,8 @@ export interface RequiredDocument {
 
 /* ── Directories ─────────────────────────────────────── */
 
-export type Industry =
-  | 'Manufacturing'
-  | 'Footwear & Leathergoods'
-  | 'Food & Beverage'
-  | 'Retail'
-  | 'Services'
-  | 'Technology'
-  | 'Education'
-  | 'Finance';
+/** A PSIC section name (see content/industries.ts); older listings may still hold a free-text value. */
+export type Industry = string;
 
 export type BusinessType = 'B2B' | 'B2C' | 'B2B & B2C';
 
@@ -148,6 +142,8 @@ export interface Member {
   slug: string;
   businessName: string;
   industry: Industry;
+  /** What the business does, when the industry is "Other service activities". */
+  industryOther?: string | null;
   businessType: BusinessType;
   barangay: string;
   address: string;
@@ -163,6 +159,8 @@ export interface Member {
   /** Member-to-member perk / discount, if offered */
   perk: string | null;
   featured: boolean;
+  /** Kept out of the public directory (membership terminated). Admin only. */
+  hidden?: boolean;
   isPlaceholder: boolean;
 }
 
@@ -516,6 +514,8 @@ export interface AdminRosterAccount {
   memberSince: number | null;
   expiresOn: string | null;
   daysToExpiry: number | null;
+  /** When the chamber terminated the membership (ISO), if it did. */
+  terminatedAt?: string | null;
 }
 
 /** A directory listing and/or a portal account (either can be missing). */

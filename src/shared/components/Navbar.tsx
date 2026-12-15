@@ -93,8 +93,8 @@ export const Navbar = () => {
     document.documentElement.style.overflow = open ? 'hidden' : '';
   }, [open, lenis]);
 
-  // The portal and login pages have light backgrounds, keep the bar solid there.
-  const lightPage = pathname.startsWith('/portal') || pathname.startsWith('/login') || pathname.startsWith('/pay');
+  // The portal, login and directory pages have light backgrounds, keep the bar solid there.
+  const lightPage = pathname.startsWith('/portal') || pathname.startsWith('/login') || pathname.startsWith('/pay') || pathname === '/members' || pathname === '/affiliates';
   const solid = scrolled || lightPage;
   const accountName = account ? `${account.person.firstName} ${account.person.lastName}` : '';
 

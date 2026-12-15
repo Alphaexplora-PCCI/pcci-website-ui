@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useAsyncResource } from '../../../shared/hooks/useAsyncResource';
 import { useRegistrantForm } from '../../../shared/hooks/useRegistrantForm';
 import { useMembershipTiers } from '../../../shared/hooks/useMembershipTiers';
-import { fetchPillars, getRequiredDocuments, submitMembershipApplication } from '../../../shared/models/apiService';
+import { getRequiredDocuments, submitMembershipApplication } from '../../../shared/models/apiService';
 import { errorMessage } from '../../../shared/models/http';
-import type { MembershipApplication, Pillar, RequiredDocumentId, TierId } from '../../../shared/models/types';
+import type { MembershipApplication, RequiredDocumentId, TierId } from '../../../shared/models/types';
 import { validateUpload } from '../../../shared/utils/validation';
 
 export type JoinStep = 'applicant' | 'documents' | 'review' | 'done';
@@ -16,7 +15,6 @@ const STEP_ORDER: JoinStep[] = ['applicant', 'documents', 'review', 'done'];
  * No payment is taken here; a payment link is sent once approved.
  */
 export const useJoinViewModel = () => {
-  const { data: pillars } = useAsyncResource<Pillar[]>(fetchPillars, []);
   const { tiers } = useMembershipTiers();
   const requiredDocuments = getRequiredDocuments();
 
@@ -108,7 +106,6 @@ export const useJoinViewModel = () => {
   }, [resetForm]);
 
   return {
-    pillars,
     tiers,
     requiredDocuments,
     form,

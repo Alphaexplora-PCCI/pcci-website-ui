@@ -43,6 +43,19 @@ export const PortalOverview = ({ vm }: { vm: PortalViewModel }) => {
         </section>
       )}
 
+      {a.status === 'TERMINATED' && (
+        <section className="rounded-2xl border border-line bg-white p-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-lg font-bold text-navy-900">Your membership has ended</h2>
+            <StatusBadge status={a.status} />
+          </div>
+          <p className="mt-1 text-[15px] text-slate">
+            The chamber has terminated the membership of {a.businessName}. Member rates, members-only events and files, and your directory listing are no longer available. You can
+            still see your receipts under Payments. If you think this is a mistake, please contact the Secretariat at pccimarikinaorg@gmail.com.
+          </p>
+        </section>
+      )}
+
       {(a.status === 'ACTIVE' || a.status === 'EXPIRED') && (
         <section className="rounded-2xl border border-line bg-white p-6">
           {vm.renewalDue && (

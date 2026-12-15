@@ -125,12 +125,24 @@ export const issueOfficialReceipt = async (id: string, orNumber: string): Promis
 /* ── Members ─────────────────────────────────────────── */
 
 /** The member roster: one bounded list, loaded when the Members screen opens. */
-export type MemberRosterFilter = 'all' | 'due' | 'expired' | 'unlisted' | 'featured';
+export type MemberRosterFilter = 'all' | 'due' | 'expired' | 'unlisted' | 'featured' | 'terminated';
 const rosterQuery = (filter: MemberRosterFilter, q: string) => ({ filter, q: q || undefined });
 
-/** One batch of the roster for a tab and search; `meta.counts` holds every tab's count. */
-export const fetchAdminMembersPage = (filter: MemberRosterFilter, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<AdminMemberRow>> =>
-  fetchPage<AdminMemberRow>('/admin/members', cursor, { ...admin, query: rosterQuery(filter, q), limit: ADMIN_BATCH, signal });
+export interface AdminMembersPage {
+  rows: AdminMemberRow[];
+  /** The page that came back (1-based) and how many pages the tab has. */
+  page: number;
+  pageCount: number;
+  /** How many rows each tab holds, with the search applied. */
+  counts: Record<MemberRosterFilter, number>;
+}
+
+/** One numbered page of the roster (10 rows) for a tab and search. */
+export const fetchAdminMembersPage = async (filter: MemberRosterFilter, q: string, page: number, signal?: Signal): Promise<AdminMembersPage> => {
+  const res = await fetchPage<AdminMemberRow>('/admin/members', null, { ...admin, query: { ...rosterQuery(filter, q), page }, limit: ADMIN_BATCH, signal });
+  const meta = res.meta as { page?: number; pageCount?: number; counts?: Record<MemberRosterFilter, number> };
+  return { rows: res.items, page: meta.page ?? page, pageCount: meta.pageCount ?? 1, counts: meta.counts ?? { all: 0, due: 0, expired: 0, unlisted: 0, featured: 0, terminated: 0 } };
+};
 
 /** Every row of a tab and search, for the CSV export only. */
 export const fetchAllAdminMembers = (filter: MemberRosterFilter, q: string) => fetchAll<AdminMemberRow>('/admin/members', { ...admin, query: rosterQuery(filter, q) });
@@ -143,6 +155,19 @@ export const setMemberFeatured = async (listingId: string, featured: boolean): P
 
 export const sendRenewalReminder = async (accountId: string): Promise<string> =>
   (await request<{ sentTo: string }>(`/admin/accounts/${accountId}/renewal-reminder`, { ...admin, method: 'POST' })).sentTo;
+
+/** End a membership: listing hidden, member rates and members-only access stop, the member is emailed. */
+export const terminateMembership = async (accountId: string, reason: string): Promise<void> => {
+  await request(`/admin/accounts/${accountId}/terminate`, { ...admin, method: 'POST', body: { reason: reason.trim() || undefined } });
+  invalidateCache(...PUBLIC_CACHE.members!);
+};
+
+/** Undo a termination; returns the new status (ACTIVE, or EXPIRED when the paid period is over). */
+export const reinstateMembership = async (accountId: string): Promise<'ACTIVE' | 'EXPIRED'> => {
+  const r = await request<{ status: 'ACTIVE' | 'EXPIRED' }>(`/admin/accounts/${accountId}/reinstate`, { ...admin, method: 'POST' });
+  invalidateCache(...PUBLIC_CACHE.members!);
+  return r.status;
+};
 
 /** Publish a directory listing for an active member. */
 export const createDirectoryListing = async (accountId: string): Promise<Member> => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { deleteEvent, duplicateEvent, fetchAdminEventCounts, fetchAdminEventsPage, publishEvent, type EventAudienceFilter } from '../../../shared/models/adminService';
+import { useSearchParams } from 'react-router';
+import { deleteEvent, fetchAdminEventCounts, fetchAdminEventsPage, publishEvent, type EventAudienceFilter } from '../../../shared/models/adminService';
 import type { AdminEventSummary, ChamberEvent, EventPhase } from '../../../shared/models/types';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 import { useAdminAction, useAdminData, useAdminList } from './adminStore';
@@ -29,7 +29,6 @@ const isAudience = (v: string | null): v is EventAudienceFilter => AUDIENCES.som
  * returns to the same list.
  */
 export const useAdminEventsViewModel = () => {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tabParam = params.get('tab');
   const whoParam = params.get('who');
@@ -59,13 +58,6 @@ export const useAdminEventsViewModel = () => {
   };
   const publish = (e: ChamberEvent) =>
     run(`publish-${e.id}`, () => publishEvent(e.id), e.visibility === 'members' ? `“${e.title}” is now visible to members.` : `“${e.title}” is now on the website.`);
-  const duplicate = async (e: ChamberEvent) => {
-    let copy: ChamberEvent | null = null;
-    const ok = await run(`dup-${e.id}`, async () => {
-      copy = await duplicateEvent(e.id);
-    }, 'Copied as a draft. Set the new date, then publish.');
-    if (ok && copy) navigate(`/admin/events/${(copy as ChamberEvent).id}?tab=settings`);
-  };
 
   return {
     isLoading: list.isLoading,
@@ -83,7 +75,6 @@ export const useAdminEventsViewModel = () => {
     setToDelete,
     remove,
     publish,
-    duplicate,
     busy,
   };
 };
