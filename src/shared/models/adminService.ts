@@ -220,8 +220,17 @@ export const sendRsvpReminders = async (eventId: string): Promise<number> =>
   (await request<{ sent: number }>(`/admin/events/${eventId}/rsvp-reminders`, { ...admin, method: 'POST' })).sent;
 
 /** Answers with ok:false (not an error) for unknown, used, cancelled or unpaid tickets. */
+/** How long a door scan waits for the API before asking to scan again. */
+export const CHECK_IN_TIMEOUT_MS = 10_000;
+
 export const checkInTicket = (eventId: string, rawCode: string) =>
-  request<CheckInResult>(`/admin/events/${eventId}/check-ins`, { ...admin, method: 'POST', body: { code: rawCode } });
+  request<CheckInResult>(`/admin/events/${eventId}/check-ins`, {
+    ...admin,
+    method: 'POST',
+    body: { code: rawCode },
+    // A slow connection at the door shouldn't leave the scanner waiting; scanning again is safe.
+    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(CHECK_IN_TIMEOUT_MS) : undefined,
+  });
 
 export const undoCheckIn = async (ticketId: string): Promise<void> => {
   await request(`/admin/tickets/${ticketId}/check-in`, { ...admin, method: 'DELETE' });

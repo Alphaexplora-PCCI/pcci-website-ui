@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import {
   cancelEvent,
   cancelTicket,
+  CHECK_IN_TIMEOUT_MS,
   checkInTicket,
   completeEvent,
   correctTicket,
@@ -21,9 +22,10 @@ import {
   type RsvpFilter,
 } from '../../../shared/models/adminService';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
+import { ApiError } from '../../../shared/models/http';
 import type { AdminAttendee, AdminEventDetail, AdminRsvpEntry, ChamberEvent } from '../../../shared/models/types';
 import { downloadCsv } from '../../../shared/utils/csv';
-import { bumpAdmin, notify, useAdminAction, useAdminData, useAdminList } from './adminStore';
+import { notify, useAdminAction, useAdminData, useAdminList } from './adminStore';
 
 export type ManageTab = 'rsvps' | 'attendees' | 'checkin' | 'settings';
 
@@ -86,7 +88,10 @@ const TABS: ManageTab[] = ['rsvps', 'attendees', 'checkin', 'settings'];
  */
 export const useEventManageViewModel = (eventId: string) => {
   const navigate = useNavigate();
-  const { data: loaded, isLoading: loadingEvent } = useAdminData<AdminEventDetail | null>((signal) => fetchAdminEventSummary(eventId, signal).catch(() => null), null, [eventId]);
+  // Bumped after each door check-in: reloads this event's figures only, not every admin screen
+  // (one scan = two requests, so a busy door stays far below the API's rate limit).
+  const [doorTick, setDoorTick] = useState(0);
+  const { data: loaded, isLoading: loadingEvent } = useAdminData<AdminEventDetail | null>((signal) => fetchAdminEventSummary(eventId, signal).catch(() => null), null, [eventId, doorTick]);
   const summary = loaded?.event.id === eventId ? loaded : null;
   const event = summary?.event ?? null;
   const membersOnly = event?.visibility === 'members';
@@ -112,7 +117,8 @@ export const useEventManageViewModel = (eventId: string) => {
   /* ── Attendees (tickets) ─────────────────────────── */
   const [query, setQuery] = useState('');
   const q = useDebouncedValue(query.trim(), 300);
-  const list = useAdminList<AdminAttendee>((cursor, signal) => fetchAttendeesPage(eventId, q, cursor, signal), [eventId, q]);
+  // The guest list catches up with door check-ins when its tab is opened.
+  const list = useAdminList<AdminAttendee>((cursor, signal) => fetchAttendeesPage(eventId, q, cursor, signal), [eventId, q, tab === 'attendees' ? doorTick : 0]);
   const ticketCount = summary?.ticketsSold ?? 0;
   const checkedIn = summary?.checkedIn ?? 0;
   const [exporting, setExporting] = useState(false);
@@ -249,10 +255,15 @@ export const useEventManageViewModel = (eventId: string) => {
         report(res.ok, res.message);
         if (res.ok) {
           setCode('');
-          bumpAdmin();
+          setDoorTick((n) => n + 1);
         }
       } catch (e) {
-        report(false, (e as Error).message);
+        report(
+          false,
+          e instanceof ApiError && e.code === 'NETWORK_ERROR'
+            ? `No answer from the server within ${CHECK_IN_TIMEOUT_MS / 1000} seconds. Scan the ticket again; a guest is never counted twice.`
+            : (e as Error).message,
+        );
       } finally {
         setChecking(false);
       }
