@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Pencil } from 'lucide-react';
+import { CheckCircle2, Loader2, Pencil, XCircle } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useParams } from 'react-router';
-import { useEventManageViewModel, type EventManageViewModel } from '../viewModels/useEventManageViewModel';
+import { SCAN_REST_MS, useEventManageViewModel, type EventManageViewModel } from '../viewModels/useEventManageViewModel';
 import { useEventEditorViewModel } from '../viewModels/useEventEditorViewModel';
 import { formatDateTime } from '../../../shared/utils/format';
 import { Btn, Confirm, Content, EmptyState, Field, FormSkeleton, Header, IconBtn, LinkBtn, Modal, Notice, Searchbar, Section, Table, Tabs, Td, TextAction, Tooltip, Tr, TableSkeleton, WizardBar } from './adminUi';
@@ -356,7 +357,26 @@ const CheckIn = ({ vm }: { vm: EventManageViewModel }) => {
               {vm.cameraSupported ? 'Start the camera, then point it at the QR code on the guest’s e-ticket.' : 'This browser can’t use the camera. Type the code printed under the QR instead.'}
             </p>
           )}
-          {vm.flash && (
+          {vm.cameraOn && vm.resting && (
+            <div role="status" className={`absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-white ${vm.checking || !vm.flash ? 'bg-[#151514]/95' : vm.flash.ok ? 'bg-[#0b7a3e]' : 'bg-[#b42318]'}`}>
+              {vm.checking || !vm.flash ? (
+                <>
+                  <Loader2 className="h-8 w-8 animate-spin" aria-hidden />
+                  <p className="text-[15px]">Checking ticket…</p>
+                </>
+              ) : (
+                <>
+                  {vm.flash.ok ? <CheckCircle2 className="h-10 w-10" aria-hidden /> : <XCircle className="h-10 w-10" aria-hidden />}
+                  <p className="text-lg font-medium">{vm.flash.message}</p>
+                  <p className="text-[13px] text-white/80">Next scan in a moment…</p>
+                  <span className="absolute inset-x-0 bottom-0 h-1 bg-white/25" aria-hidden>
+                    <motion.span key={vm.flash.id} className="block h-full origin-left bg-white" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: SCAN_REST_MS / 1000, ease: 'linear' }} />
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+          {vm.flash && !vm.resting && (
             <p
               role="status"
               className={`absolute inset-x-0 bottom-0 px-4 py-3 text-center text-[15px] font-medium text-white ${vm.flash.ok ? 'bg-[#0b7a3e]/95' : 'bg-[#b42318]/95'}`}

@@ -74,6 +74,9 @@ const qrReader = async (): Promise<(video: HTMLVideoElement) => Promise<string |
   };
 };
 
+/** How long the camera rests after each scan, with the answer on screen. */
+export const SCAN_REST_MS = 2000;
+
 const TABS: ManageTab[] = ['rsvps', 'attendees', 'checkin', 'settings'];
 
 /**
@@ -261,6 +264,8 @@ export const useEventManageViewModel = (eventId: string) => {
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const stream = useRef<MediaStream | null>(null);
+  // After each scan the camera rests for a moment (result on screen), so one ticket isn't read twice.
+  const [resting, setResting] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const last = useRef<{ value: string; at: number }>({ value: '', at: 0 });
 
@@ -268,6 +273,7 @@ export const useEventManageViewModel = (eventId: string) => {
     window.clearTimeout(timer.current);
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
+    setResting(false);
     setCameraOn(false);
   }, []);
 
@@ -314,10 +320,20 @@ export const useEventManageViewModel = (eventId: string) => {
         try {
           const value = await read(video);
           const now = Date.now();
-          // Ignore the same code for 3 s so one ticket isn't scanned twice.
-          if (value && (value !== last.current.value || now - last.current.at > 3000)) {
+          // The same code again within 5 s is the same ticket still in view: skip it.
+          if (value && (value !== last.current.value || now - last.current.at > 5000)) {
             last.current = { value, at: now };
+            // Stop reading, check the ticket, show the answer for 2 s, then scan the next one.
+            setResting(true);
             await submitCode(value);
+            timer.current = window.setTimeout(() => {
+              if (!stream.current) return;
+              last.current.at = Date.now();
+              setResting(false);
+              setFlash(null);
+              void scan();
+            }, SCAN_REST_MS);
+            return;
           }
         } catch {
           /* frame not ready */
@@ -347,7 +363,7 @@ export const useEventManageViewModel = (eventId: string) => {
     // lifecycle
     publish, toggleSales, complete, toggleArchive, duplicate, cancelOpen, setCancelOpen, cancelReason, setCancelReason, confirmCancel, deleteOpen, setDeleteOpen, remove,
     // check-in
-    code, setCode, submitCode, checking, results, flash, cameraSupported, cameraOn, cameraError, startCamera, stopCamera,
+    code, setCode, submitCode, checking, results, flash, resting, cameraSupported, cameraOn, cameraError, startCamera, stopCamera,
   };
 };
 
