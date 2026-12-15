@@ -2,10 +2,9 @@ import { memo } from 'react';
 import { ChevronRight, LayoutGrid, Rows3, Search, X } from 'lucide-react';
 import { useGalleryViewModel } from '../viewModels/useGalleryViewModel';
 import { DragScroll } from '../../../shared/components/DragScroll';
-import { PageHeader } from '../../../shared/components/PageHeader';
 import { Skel } from '../../../shared/components/Skeleton';
 import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
-import { AlbumCard, AlbumPoster, LatestAlbum, ShelfHead } from './GalleryParts';
+import { AlbumCard, AlbumPoster, FilmstripHero, ShelfHead } from './GalleryParts';
 
 const WALL = 'grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:pb-16';
 
@@ -21,8 +20,8 @@ const ShelfSkeleton = () => (
 );
 
 /**
- * Media Gallery, laid out like a media library: the page's Night River header
- * features the newest album; a sticky bar filters by category, searches, and switches
+ * Media Gallery, laid out like a media library: a Night River header with a
+ * running filmstrip of the newest photos; a sticky bar filters by category, searches, and switches
  * between shelves and a wall; then the latest albums and one shelf per
  * category, each dragged sideways. Albums open their own page (a bento of
  * photos).
@@ -31,27 +30,7 @@ export const Gallery = memo(() => {
   const vm = useGalleryViewModel();
   return (
     <div className="w-full bg-surface">
-      <PageHeader
-        crumb="Media gallery"
-        parents={[{ label: 'About', path: '/about' }]}
-        title="Photos from chamber events"
-        intro="Networking nights, induction ceremonies, seminars and outreach."
-        nextBg="var(--color-surface)"
-      >
-        {vm.latest ? (
-          <LatestAlbum album={vm.latest} />
-        ) : vm.recentLoading ? (
-          <div className="grid gap-8 lg:grid-cols-12" aria-hidden>
-            <Skel className="aspect-[16/10] w-full rounded-[22px]! opacity-20 lg:col-span-7" />
-            <div className="space-y-3 lg:col-span-5">
-              <Skel className="h-4 w-24 opacity-20" />
-              <Skel className="h-10 w-3/4 opacity-20" />
-            </div>
-          </div>
-        ) : (
-          vm.recentError && <p className="text-white/75">{vm.recentError} Please refresh the page in a moment.</p>
-        )}
-      </PageHeader>
+      <FilmstripHero frames={vm.filmstrip} albums={vm.total} photos={vm.photoCount} latestDate={vm.latestDate} loading={vm.recentLoading} error={vm.recentError} />
 
       {/* Category, search and layout, kept in reach while scrolling. */}
       <div id="albums" className="sticky top-[68px] z-30 scroll-mt-[68px] border-y border-line bg-surface/90 backdrop-blur">

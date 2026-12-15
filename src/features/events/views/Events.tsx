@@ -38,7 +38,7 @@ export const Events = memo(() => {
           ))}
         </div>
       </PageHeader>
-      <div className="mx-auto w-full max-w-[1200px] px-5 pb-24 pt-4 sm:px-8">
+      <div className="container-page pb-24 pt-4">
         {vm.tab === 'upcoming' && !isActiveMember && (
           <Notice className="mb-6">
             {account ? 'Member rates apply once your membership is active.' : (

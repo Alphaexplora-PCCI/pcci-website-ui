@@ -22,7 +22,7 @@ export const Contact = memo(() => {
   return (
     <div className="w-full bg-surface">
       <PageHeader crumb="Contact" title="Get in touch with the chamber" intro="Questions about membership, events, sponsorships or advocacy concerns? Send us a message and the Secretariat will respond." nextBg="var(--color-surface)" />
-      <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-5 pb-24 pt-4 sm:px-8 lg:grid-cols-12">
+      <div className="container-page grid gap-8 pb-24 pt-4 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
           {/* Contact details as a ruled ledger, no icon tiles */}
           <dl className="border-b border-night/15">

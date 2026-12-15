@@ -21,7 +21,7 @@ export const Resources = memo(() => {
         intro="Membership forms, sponsorship decks and business permit guides are free to download. Seminar slides and some guides are for active members."
         nextBg="var(--color-surface)"
       />
-      <div className="mx-auto w-full max-w-[1200px] px-5 pb-24 pt-4 sm:px-8">
+      <div className="container-page pb-24 pt-4">
         <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sm:p-5 md:flex-row md:items-center">
           <label className="relative flex-1">
             <span className="sr-only">Search files</span>

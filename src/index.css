@@ -245,7 +245,8 @@
 
 @layer components {
   .container-page {
-    @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8;
+    /* Full width: content runs to the edges of the screen, with the same side margins everywhere. */
+    @apply w-full px-5 sm:px-8 lg:px-12 2xl:px-16;
   }
 
 

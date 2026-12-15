@@ -19,7 +19,7 @@ export const News = memo(() => {
         intro="Updates on Marikina ordinances, tax and BIR advisories, chamber press releases and recaps of our events."
         nextBg="var(--color-surface)"
       />
-      <div className="mx-auto w-full max-w-[1200px] px-5 pb-24 pt-4 sm:px-8">
+      <div className="container-page pb-24 pt-4">
         <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Filter by category">
           {vm.categories.map((c) => (
             <button

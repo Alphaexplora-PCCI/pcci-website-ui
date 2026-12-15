@@ -14,7 +14,7 @@ export const AffiliatesStrip = () => {
 
   return (
     <section className="bg-gold-400 py-10 text-night sm:py-12" aria-labelledby="affiliates-strip-title">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col justify-between gap-2 px-5 sm:flex-row sm:items-center sm:px-8">
+      <div className="container-page flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
         <h2 id="affiliates-strip-title" className="font-display text-xl font-bold text-night sm:text-2xl">
           Working with institutional partners
         </h2>

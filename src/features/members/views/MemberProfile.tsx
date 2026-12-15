@@ -43,7 +43,7 @@ export const MemberProfile = memo(() => {
       <div className="relative h-56 overflow-hidden bg-navy-900 sm:h-64">
         <Gear size={520} className="pointer-events-none absolute -right-32 -top-40 text-white/[0.05]" turns={60} />
       </div>
-      <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8">
+      <div className="container-page">
         <div className="relative -mt-16 rounded-2xl border border-line bg-white p-6 sm:p-8">
           <Link to="/members" className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-royal-600 hover:text-navy-900">
             <ArrowLeft className="h-4 w-4" /> Members directory

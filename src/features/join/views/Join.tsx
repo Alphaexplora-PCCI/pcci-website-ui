@@ -20,7 +20,7 @@ export const Join = memo(() => {
           Already a member? <Link to="/login?next=/portal/membership" className="font-semibold text-gold-400 underline">Log in to renew</Link>
         </p>
       </PageHeader>
-      <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-5 pb-24 pt-4 sm:px-8 lg:grid-cols-12 lg:gap-12">
+      <div className="container-page grid gap-10 pb-24 pt-4 lg:grid-cols-12 lg:gap-12">
         <div className="order-2 lg:order-1 lg:col-span-5">
           <JoinIntro documents={vm.requiredDocuments} />
         </div>

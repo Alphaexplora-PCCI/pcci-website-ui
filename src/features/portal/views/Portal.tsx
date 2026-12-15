@@ -28,7 +28,7 @@ export const Portal = memo(() => {
   return (
     <div className="min-h-[85vh] bg-surface pb-24 pt-[68px]">
       <div className="border-b border-line bg-white">
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="container-page flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-navy-900 font-bold text-gold-400">{initials(name)}</span>
             <div className="min-w-0">
@@ -47,7 +47,7 @@ export const Portal = memo(() => {
             </button>
           </div>
         </div>
-        <nav aria-label="Portal" className="no-scrollbar mx-auto flex w-full max-w-[1200px] gap-1 overflow-x-auto px-5 sm:px-8 lg:hidden">
+        <nav aria-label="Portal" className="container-page no-scrollbar flex gap-1 overflow-x-auto lg:hidden">
           {PORTAL_NAV.map((n) => (
             <NavLink key={n.path} to={n.path} end={n.end} className={({ isActive }) => `shrink-0 border-b-2 px-3 py-3 text-sm font-semibold ${isActive ? 'border-gold-400 text-navy-900' : 'border-transparent text-slate'}`}>
               {n.label}
@@ -56,7 +56,7 @@ export const Portal = memo(() => {
         </nav>
       </div>
 
-      <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-5 pt-8 sm:px-8 lg:grid-cols-12">
+      <div className="container-page grid gap-8 pt-8 lg:grid-cols-12">
         <aside className="hidden lg:col-span-3 lg:block">
           <nav aria-label="Portal" className="sticky top-24 space-y-1">
             {PORTAL_NAV.map((n, i) => {

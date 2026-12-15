@@ -12,7 +12,7 @@ export const Footer = () => {
   return (
     <footer className="bg-navy-950 text-white">
       {/* Sign-off: where The Current ends */}
-      <div className="mx-auto w-full max-w-[1200px] px-5 pt-20 sm:px-8 sm:pt-24">
+      <div className="container-page pt-20 sm:pt-24">
         <p className="font-display text-[clamp(2.75rem,9vw,7rem)] leading-[0.9] font-extrabold tracking-[-0.045em]">
           Marikina means <span className="text-gold-400">business</span>
           <span className="text-coral">.</span>
@@ -27,7 +27,7 @@ export const Footer = () => {
         </div>
       </div>
       <CurrentLine shapes={['chart', 'flat']} className="mt-10 h-12 sm:h-16" color="rgba(255,255,255,0.25)" strokeWidth={2} />
-      <div className="mx-auto grid w-full max-w-[1200px] gap-12 px-5 pt-10 pb-16 sm:px-8 lg:grid-cols-12">
+      <div className="container-page grid gap-12 pt-10 pb-16 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <div className="flex items-center gap-4">
             <span className="rounded-full bg-white p-1">
@@ -99,7 +99,7 @@ export const Footer = () => {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-5 pt-6 pb-2 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="container-page flex flex-col gap-2 pt-6 pb-2 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
           <span>© {year} {siteConfig.legalName} All rights reserved.</span>
           <span className="flex flex-wrap gap-x-4 gap-y-1">
             <Link to="/privacy" className="hover:text-white hover:underline">
@@ -111,7 +111,7 @@ export const Footer = () => {
             <span>Personal data is handled in accordance with the Data Privacy Act of 2012 (RA 10173).</span>
           </span>
         </div>
-        <div className="mx-auto w-full max-w-[1200px] px-5 pb-6 text-xs text-white/45 sm:px-8">
+        <div className="container-page pb-6 text-xs text-white/45">
           Powered by{' '}
           <a href="https://alphaexplora.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-white/70 underline-offset-2 hover:text-white hover:underline">
             ALPHAEXPLORA INC.

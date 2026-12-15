@@ -16,7 +16,11 @@ interface MarqueeRefs {
  * swipe it; it pauses while the mouse is over it and resumes on its own.
  * Devices that ask for reduced motion get half speed.
  */
-export function useAutoScroll({ container, track, set }: MarqueeRefs, pxPerSecond = 40): number {
+/**
+ * `ready`: pass false while the row isn't on screen yet (e.g. still loading);
+ * the marquee starts once it turns true.
+ */
+export function useAutoScroll({ container, track, set }: MarqueeRefs, pxPerSecond = 40, ready = true): number {
   const [copies, setCopies] = useState(2);
 
   // Enough copies that (copies − 1) sets always cover the screen.
@@ -33,7 +37,7 @@ export function useAutoScroll({ container, track, set }: MarqueeRefs, pxPerSecon
     ro.observe(box);
     ro.observe(first);
     return () => ro.disconnect();
-  }, [container, set]);
+  }, [container, set, ready]);
 
   useEffect(() => {
     const box = container.current;
@@ -78,24 +82,43 @@ export function useAutoScroll({ container, track, set }: MarqueeRefs, pxPerSecon
     const onLeave = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') hovering = false;
     };
+    // A drag starts once the pointer has moved a few pixels, so a plain
+    // click still reaches a link inside the strip.
+    let pressed = false;
+    let moved = false;
     const onDown = (e: PointerEvent) => {
-      dragging = true;
+      pressed = true;
+      moved = false;
       dragStartX = e.clientX;
       dragStartOffset = offset;
-      box.setPointerCapture(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
-      if (!dragging) return;
-      offset = dragStartOffset + (e.clientX - dragStartX);
+      if (!pressed) return;
+      const dx = e.clientX - dragStartX;
+      if (!dragging) {
+        if (Math.abs(dx) < 5) return;
+        dragging = true;
+        moved = true;
+        box.setPointerCapture(e.pointerId);
+      }
+      offset = dragStartOffset + dx;
       wrap();
       paint();
     };
     const onUp = (e: PointerEvent) => {
+      pressed = false;
       if (!dragging) return;
       dragging = false;
       if (box.hasPointerCapture(e.pointerId)) box.releasePointerCapture(e.pointerId);
       // Touch users get a short pause to read where they stopped.
       if (e.pointerType !== 'mouse') resumeAt = performance.now() + 1500;
+    };
+    // The click that ends a drag doesn't open anything.
+    const onClick = (e: MouseEvent) => {
+      if (!moved) return;
+      moved = false;
+      e.preventDefault();
+      e.stopPropagation();
     };
 
     box.addEventListener('pointerenter', onEnter);
@@ -104,6 +127,7 @@ export function useAutoScroll({ container, track, set }: MarqueeRefs, pxPerSecon
     box.addEventListener('pointermove', onMove);
     box.addEventListener('pointerup', onUp);
     box.addEventListener('pointercancel', onUp);
+    box.addEventListener('click', onClick, true);
     raf = requestAnimationFrame(tick);
 
     return () => {
@@ -114,8 +138,9 @@ export function useAutoScroll({ container, track, set }: MarqueeRefs, pxPerSecon
       box.removeEventListener('pointermove', onMove);
       box.removeEventListener('pointerup', onUp);
       box.removeEventListener('pointercancel', onUp);
+      box.removeEventListener('click', onClick, true);
     };
-  }, [container, track, set, pxPerSecond]);
+  }, [container, track, set, pxPerSecond, ready]);
 
   return copies;
 }

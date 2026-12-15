@@ -58,7 +58,7 @@ export const ArticlePage = memo(() => {
       <div ref={endRef} aria-hidden />
       {vm.related.length > 0 && (
         <section className="bg-surface py-16" aria-labelledby="related-title">
-          <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8">
+          <div className="container-page">
             <h2 id="related-title" className="font-display text-3xl font-extrabold text-night">More from the chamber</h2>
             <ol className="mt-6 max-w-3xl border-b border-line">
               {vm.related.map((r, i) => (

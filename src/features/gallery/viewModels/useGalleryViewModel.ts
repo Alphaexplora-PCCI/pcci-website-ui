@@ -7,6 +7,15 @@ import type { Album } from '../../../shared/models/types';
 
 export type GalleryView = 'shelves' | 'wall';
 
+/** One photo in the gallery's filmstrip, with the album it opens. */
+export interface FilmFrame {
+  src: string;
+  caption: string;
+  albumId: string;
+  album: string;
+  category: string;
+}
+
 /** The usual order of the shelves; categories added later come after these. */
 const ORDER = ['Networking Nights', 'Induction Ceremonies', 'Seminars', 'Outreach'];
 
@@ -31,6 +40,11 @@ export const useGalleryViewModel = () => {
     errorMessage: 'Could not load the gallery.',
   });
 
+  // The filmstrip: photos from the newest albums, taken in turn from each so the strip mixes events.
+  const filmstrip: FilmFrame[] = [];
+  const pools = recent.slice(0, 12).map((a) => a.photos.filter((p) => p.src).map((p) => ({ src: p.src as string, caption: p.caption, albumId: a.id, album: a.title, category: a.category })));
+  for (let i = 0; filmstrip.length < 24 && pools.some((pool) => pool.length > i); i++) for (const pool of pools) if (pool[i] && filmstrip.length < 24) filmstrip.push(pool[i]);
+
   const present = [...new Set(recent.map((a) => a.category))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
 
   return {
@@ -39,6 +53,10 @@ export const useGalleryViewModel = () => {
     recentLoading,
     recentError,
     total: recent.length,
+    photoCount: recent.reduce((n, a) => n + a.photos.length, 0),
+    /** Date of the newest album. */
+    latestDate: recent.find((a) => a.date)?.date ?? null,
+    filmstrip,
     categories: ['All', ...present],
     category,
     setCategory: (c: string) => setCategory(c),

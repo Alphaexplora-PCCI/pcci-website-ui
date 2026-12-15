@@ -155,7 +155,7 @@ export const EventDetail = memo(() => {
         </ul>
       </PageHeader>
 
-      <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-5 pt-4 sm:px-8 lg:grid-cols-12">
+      <div className="container-page grid gap-6 pt-4 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
           <Link to="/events" className="inline-flex items-center gap-1.5 text-sm font-semibold text-royal-600 hover:text-navy-900">
             <ArrowLeft className="h-4 w-4" /> All events

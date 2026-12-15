@@ -113,7 +113,7 @@ export const Navbar = () => {
           initial={false}
           animate={{ height: solid ? 68 : 84 }}
           transition={{ type: 'spring', stiffness: 300, damping: 32 }}
-          className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4 px-5 sm:px-8"
+          className="container-page flex items-center justify-between gap-4"
         >
           <Link to="/" className="flex shrink-0 items-center gap-3" aria-label={`${siteConfig.shortName}: Home`}>
             <span className="rounded-full bg-white p-0.5 shadow-sm">

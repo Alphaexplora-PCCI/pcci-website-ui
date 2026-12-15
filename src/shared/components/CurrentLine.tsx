@@ -1,5 +1,5 @@
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { currentPath, type CurrentShape } from '../utils/morph';
 
 interface CurrentLineProps {
@@ -32,7 +32,16 @@ export const CurrentLine = ({ shapes = ['river', 'gear'], color = 'var(--color-g
   }, [paths]);
   const values = paths.length === 1 ? [paths[0], paths[0]] : paths;
   const d = useTransform(scrollYProgress, stops, values);
-  const pathLength = useTransform(scrollYProgress, [0.05, 0.45], [0, 1]);
+  // Fully drawn soon after it comes on screen, even near the bottom of a page.
+  const drawn = useTransform(scrollYProgress, [0.02, 0.25], [0, 1]);
+  // The stroke doesn't scale with the screen (non-scaling-stroke), so on screens
+  // wider than the 1440 drawing the line is longer than its own length of 1.
+  // The dash runs up to 4× that, so it reaches the right edge on any screen.
+  const dash = useTransform(drawn, (v) => (v >= 0.999 ? 'none' : `${v * 4} 4`));
+  const path = useRef<SVGPathElement>(null);
+  useEffect(() => {
+    path.current?.setAttribute('pathLength', '1');
+  }, [reduced]);
 
   return (
     <div ref={ref} className={`pointer-events-none w-full leading-[0] ${className}`} aria-hidden>
@@ -41,8 +50,9 @@ export const CurrentLine = ({ shapes = ['river', 'gear'], color = 'var(--color-g
           <path d={paths[paths.length - 1]} fill="none" stroke={color} strokeWidth={strokeWidth} vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
         ) : (
           <motion.path
+            ref={path}
             d={d}
-            style={draw ? { pathLength } : undefined}
+            style={draw ? { strokeDasharray: dash } : undefined}
             fill="none"
             stroke={color}
             strokeWidth={strokeWidth}

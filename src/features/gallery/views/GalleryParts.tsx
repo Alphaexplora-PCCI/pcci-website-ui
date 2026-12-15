@@ -1,9 +1,14 @@
-import type { ReactNode } from 'react';
-import { Images } from 'lucide-react';
+import { useRef, type ReactNode } from 'react';
+import { ArrowDown, Images } from 'lucide-react';
 import { Link } from 'react-router';
 import type { Album } from '../../../shared/models/types';
 import { Cover } from '../../../shared/components/Cover';
-import { CTAButton } from '../../../shared/components/CTAButton';
+import { Gear } from '../../../shared/components/Gear';
+import { CurrentLine } from '../../../shared/components/CurrentLine';
+import { RiverWave } from '../../../shared/components/RiverWave';
+import { Skel } from '../../../shared/components/Skeleton';
+import { useAutoScroll } from '../../../shared/hooks/useAutoScroll';
+import type { FilmFrame } from '../viewModels/useGalleryViewModel';
 import { PlaceholderBadge } from '../../../shared/components/PlaceholderBadge';
 import { formatDate } from '../../../shared/utils/format';
 import { markCover } from '../../../shared/utils/viewTransition';
@@ -11,46 +16,104 @@ import { markCover } from '../../../shared/utils/viewTransition';
 const coverOf = (a: Album) => a.coverUrl ?? a.photos.find((p) => p.src)?.src ?? null;
 const photos = (n: number) => `${n} ${n === 1 ? 'photo' : 'photos'}`;
 
+/** Frame widths in turn, so the strip reads like a contact sheet, not a row of equal tiles. */
+const FRAME_W = ['w-[260px] sm:w-[320px]', 'w-[170px] sm:w-[210px]', 'w-[220px] sm:w-[270px]'];
+
+interface FilmstripHeroProps {
+  frames: FilmFrame[];
+  albums: number;
+  photos: number;
+  latestDate: string | null;
+  loading: boolean;
+  error?: string | null;
+}
+
 /**
- * The newest album, inside the page's Night River header: its cover in true
- * colour beside the title, the date and count, a few of its photos, and the
- * way in.
+ * The gallery's header: the title and the gallery in numbers, then a
+ * filmstrip of photos from the newest albums that runs on its own. It pauses
+ * under the mouse, can be dragged or swiped, and each photo opens its album.
  */
-export const LatestAlbum = ({ album }: { album: Album }) => {
-  const peek = album.photos.filter((p) => p.src).slice(1, 4);
+export const FilmstripHero = ({ frames, albums, photos, latestDate, loading, error }: FilmstripHeroProps) => {
+  const container = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const first = useRef<HTMLUListElement>(null);
+  // Starts once the photos are on screen (the row isn't there while loading).
+  const copies = useAutoScroll({ container, track, set: first }, 40, !loading && frames.length > 0);
   return (
-    <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-      <Link to={`/gallery/${album.id}`} viewTransition onClick={(e) => markCover(e, `album-${album.id}`)} className="group block lg:col-span-7" aria-label={`Open the album ${album.title}`}>
-        <Cover src={coverOf(album)} title={album.title} bloom="always" priority className="aspect-[16/10] w-full rounded-[22px] ring-1 ring-white/15" imgClassName="group-hover:scale-[1.03]" />
-      </Link>
-      <div className="lg:col-span-5">
-        <p className="text-xs font-bold tracking-[0.16em] text-gold-400 uppercase">Latest album</p>
-        <h2 className="mt-3 font-display text-3xl leading-[1.05] font-extrabold text-white sm:text-[44px]">{album.title}</h2>
-        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/75">
-          <span>{formatDate(album.date)}</span>
-          <span aria-hidden>·</span>
-          <span>{photos(album.photos.length)}</span>
-          <span aria-hidden>·</span>
-          <span>{album.category}</span>
-          {album.isPlaceholder && <PlaceholderBadge className="text-white/70" />}
+    <header className="relative overflow-hidden bg-night text-white">
+      <Gear size={520} className="pointer-events-none absolute -top-32 -right-40 text-white/[0.04]" turns={90} />
+      <nav aria-label="Breadcrumb" className="sr-only">
+        <Link to="/">Home</Link> <Link to="/about">About</Link> <span aria-current="page">Media gallery</span>
+      </nav>
+      <div className="container-page relative pt-32 pb-10 sm:pt-40 sm:pb-12">
+        <p className="text-xs font-bold tracking-[0.16em] text-gold-400 uppercase">Media gallery</p>
+        <h1 className="mt-3 max-w-3xl font-display text-[42px] leading-[0.98] font-extrabold sm:text-6xl lg:text-7xl">Photos from chamber events</h1>
+        <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base text-white/75 sm:text-lg">
+          {loading ? (
+            <Skel className="h-5 w-64 opacity-20" />
+          ) : error ? (
+            <span>{error} Please refresh the page in a moment.</span>
+          ) : (
+            <>
+              <span>
+                <strong className="font-display text-white">{albums}</strong> {albums === 1 ? 'album' : 'albums'}
+              </span>
+              <span aria-hidden>·</span>
+              <span>
+                <strong className="font-display text-white">{photos}</strong> {photos === 1 ? 'photo' : 'photos'}
+              </span>
+              {latestDate && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span>latest {formatDate(latestDate, { month: 'short', year: 'numeric' })}</span>
+                </>
+              )}
+            </>
+          )}
         </p>
-        {peek.length > 0 && (
-          <ul className="mt-6 flex gap-2" aria-hidden>
-            {peek.map((p, i) => (
-              <li key={i} className="h-16 w-20 overflow-hidden rounded-lg ring-1 ring-white/15">
-                <img src={p.src!} alt="" loading="lazy" className="h-full w-full object-cover" />
-              </li>
-            ))}
-            {album.photos.length > 4 && (
-              <li className="grid h-16 w-20 place-items-center rounded-lg bg-white/10 text-sm font-semibold text-white">+{album.photos.length - 4}</li>
-            )}
-          </ul>
-        )}
-        <CTAButton to={`/gallery/${album.id}`} tone="gold" className="mt-7">
-          View album
-        </CTAButton>
+        <a href="#albums" className="link-arrow mt-6 text-sm text-white hover:text-gold-400">
+          Browse the albums <ArrowDown className="h-4 w-4" aria-hidden />
+        </a>
       </div>
-    </div>
+
+      {loading ? (
+        <div className="flex gap-4 overflow-hidden px-5 pb-4" aria-hidden>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skel key={i} className={`h-[180px] shrink-0 rounded-2xl! opacity-15 sm:h-[220px] ${FRAME_W[i % 3]}`} />
+          ))}
+        </div>
+      ) : (
+        frames.length > 0 && (
+          <div
+            ref={container}
+            role="region"
+            aria-label="Photos from the newest albums"
+            className="cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
+          >
+            <div ref={track} className="flex w-max pb-4 will-change-transform">
+              {Array.from({ length: copies }, (_, c) => (
+                <ul key={c} ref={c === 0 ? first : undefined} aria-hidden={c > 0 ? true : undefined} className="flex shrink-0">
+                  {frames.map((f, i) => (
+                    <li key={`${f.albumId}-${i}`} className={`mr-4 shrink-0 ${FRAME_W[i % 3]}`}>
+                      <Link to={`/gallery/${f.albumId}`} draggable={false} tabIndex={c > 0 ? -1 : undefined} className="group block focus-visible:outline-none" aria-label={`${f.caption}, from ${f.album}`}>
+                        <span className="block h-[180px] overflow-hidden rounded-2xl ring-1 ring-white/15 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-gold-400 sm:h-[220px]">
+                          <img src={f.src} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover transition-transform duration-700 ease-current group-hover:scale-[1.05]" />
+                        </span>
+                        <span className="mt-2.5 block truncate text-[13px] font-semibold text-white/85 transition-colors group-hover:text-gold-400">{f.album}</span>
+                        <span className="block truncate text-xs text-white/50">{f.category}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
+        )
+      )}
+
+      <CurrentLine shapes={['river', 'flat']} className="relative h-10 sm:h-14" strokeWidth={2.5} />
+      <RiverWave fill="var(--color-surface)" className="-mb-px" />
+    </header>
   );
 };
 
