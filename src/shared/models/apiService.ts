@@ -202,8 +202,11 @@ export const fetchArticleBySlug = (slug: string, signal?: Signal) => orNull(requ
 export const fetchResourcesPage = (filters: { category?: string; q?: string }, cursor: string | null, signal?: Signal): Promise<ListPage<Resource>> =>
   fetchPage<Resource>('/resources', cursor, { query: { ...filters }, limit: BATCH.resources, signal });
 
-export const fetchAlbumsPage = (category: string | null, cursor: string | null, signal?: Signal): Promise<ListPage<Album>> =>
-  fetchPage<Album>('/albums', cursor, { query: { category: category ?? undefined }, limit: BATCH.albums, signal });
+export const fetchAlbumsPage = (category: string | null, cursor: string | null, signal?: Signal, q?: string): Promise<ListPage<Album>> =>
+  fetchPage<Album>('/albums', cursor, { query: { category: category ?? undefined, q: q || undefined }, limit: BATCH.albums, signal });
+
+/** One album, for its page (null when it no longer exists). */
+export const fetchAlbum = (id: string, signal?: Signal) => orNull(request<Album>(`/albums/${encodeURIComponent(id)}`, { signal }));
 
 /** The first album whose title matches (e.g. a specific event's photos). */
 export const findAlbum = async (title: string, signal?: Signal) => (await fetchPage<Album>('/albums', null, { query: { q: title }, limit: 1, signal })).items[0] ?? null;

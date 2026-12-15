@@ -34,7 +34,7 @@ export const useContentWizardViewModel = (section: SectionInfo, key: string | nu
   const [pdf, setPdf] = useState<File | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   // Categories / types in use (they can be added), for the "category" fields.
-  const catKind = section.id === 'resources' || section.id === 'affiliates' ? section.id : null;
+  const catKind = section.id === 'articles' || section.id === 'albums' || section.id === 'resources' || section.id === 'affiliates' ? section.id : null;
   const [categories, setCategories] = useState<string[]>(() => (catKind ? (DEFAULT_CATEGORIES[catKind] ?? []) : []));
 
   useEffect(() => {

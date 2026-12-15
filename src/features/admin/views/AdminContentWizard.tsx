@@ -1,71 +1,32 @@
-import { useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { FileText } from 'lucide-react';
 import { parsePhotos, sectionBySlug, serializePhotos, type ContentField, type SectionInfo } from '../viewModels/contentSchema';
 import { fileSize } from '../viewModels/useImageUpload';
 import { ImageUploadField, PhotosField } from './ImageUpload';
+import { Combobox } from './Combobox';
 import { CONTENT_STEPS, useContentWizardViewModel, type ContentWizardViewModel } from '../viewModels/useContentWizardViewModel';
 import { Btn, Check2, Content, EmptyState, Field, FormSection, FormSkeleton, Header, Panel, ReviewRow, StepIntro, Stepper, WizardBar } from './adminUi';
 
-const ADD_NEW = '__add_new__';
-
-/** A category / type picker whose list can grow: "Add new…" turns it into a text box. */
+/** A category / type: type to search the list, or add one that isn't there (saved when the item is published). */
 const CategoryPicker = ({ vm, f }: { vm: ContentWizardViewModel; f: ContentField }) => {
-  const [adding, setAdding] = useState(false);
-  const [name, setName] = useState('');
   const value = String(vm.draft[f.key] ?? '');
   const options = vm.categories.includes(value) || !value ? vm.categories : [...vm.categories, value];
   const noun = f.label.toLowerCase();
-  const save = () => {
-    vm.addCategory(f.key, name);
-    setName('');
-    setAdding(false);
-  };
   return (
-    <Field label={f.label} required error={vm.errors[f.key]} hint={adding ? `Type the new ${noun}, then press Add.` : f.hint} className={f.half ? '' : 'sm:col-span-2'}>
-      {adding ? (
-        <span className="flex gap-2">
-          <input
-            autoFocus
-            value={name}
-            maxLength={60}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                save();
-              }
-              if (e.key === 'Escape') setAdding(false);
-            }}
-            placeholder={`New ${noun}`}
-            className="adm-input"
-          />
-          <Btn onClick={save} disabled={!name.trim()}>
-            Add
-          </Btn>
-          <Btn variant="ghost" onClick={() => setAdding(false)}>
-            Cancel
-          </Btn>
-        </span>
-      ) : (
-        <select
-          value={value}
-          aria-invalid={vm.errors[f.key] ? true : undefined}
-          onChange={(e) => (e.target.value === ADD_NEW ? setAdding(true) : vm.setField(f.key, e.target.value))}
-          className="adm-input"
-        >
-          {!value && <option value="">Choose…</option>}
-          {options.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-          <option value={ADD_NEW}>+ Add new {noun}…</option>
-        </select>
-      )}
+    <Field
+      label={f.label}
+      required
+      error={vm.errors[f.key]}
+      hint={f.hint ?? `Type to search. If it isn't listed, add it as a new ${noun}; it is saved when you publish.`}
+      className={f.half ? '' : 'sm:col-span-2'}
+    >
+      <Combobox value={value} onChange={(v) => vm.setField(f.key, v)} options={options} addNoun={noun} onAdd={(name) => vm.addCategory(f.key, name)} invalid={Boolean(vm.errors[f.key])} />
     </Field>
   );
 };
+
+/** What a fixed option reads as. */
+const optionLabel = (o: string) => (o === 'public' ? 'Everyone' : o === 'members' ? 'Active members only' : o);
 
 /** Resources: one PDF, uploaded right after the resource is saved. */
 const PdfPicker = ({ vm, f }: { vm: ContentWizardViewModel; f: ContentField }) => {
@@ -156,13 +117,7 @@ const control = (vm: ContentWizardViewModel, f: ContentField) => {
   return (
     <Field key={f.key} label={f.label} required={f.required} error={vm.errors[f.key]} hint={f.hint} className={f.half ? '' : 'sm:col-span-2'}>
       {f.type === 'select' ? (
-        <select {...common} onChange={(e) => vm.setField(f.key, e.target.value)} className="adm-input">
-          {f.options!.map((o) => (
-            <option key={o} value={o}>
-              {o === 'public' ? 'Everyone' : o === 'members' ? 'Active members only' : o}
-            </option>
-          ))}
-        </select>
+        <Combobox value={String(v ?? '')} onChange={(x) => vm.setField(f.key, x)} options={f.options!.map((o) => ({ value: o, label: optionLabel(o) }))} invalid={Boolean(vm.errors[f.key])} />
       ) : f.type === 'tel' ? (
         <input
           {...common}

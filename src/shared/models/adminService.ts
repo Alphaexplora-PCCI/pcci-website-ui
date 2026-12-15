@@ -379,7 +379,7 @@ export const uploadImage = (file: File, opts: { role: ImageRole; folder: ImageFo
   });
 
 /** Categories (resources) or types (affiliates) in use, for the pickers. */
-export const fetchAdminCategories = (kind: 'resources' | 'affiliates') => request<string[]>(`/content-categories/${kind}`, admin);
+export const fetchAdminCategories = (kind: 'articles' | 'albums' | 'resources' | 'affiliates') => request<string[]>(`/content-categories/${kind}`, admin);
 
 /* ── Email changes (members asking to change their login email) ── */
 

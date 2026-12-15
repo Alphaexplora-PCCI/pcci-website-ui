@@ -268,7 +268,8 @@ export interface MemberEventView extends ChamberEvent {
 
 /* ── Content ─────────────────────────────────────────── */
 
-export type ArticleCategory = 'LGU & Ordinances' | 'Tax & BIR' | 'Press Release' | 'Event Recap';
+/** The usual categories; the Secretariat can add more. */
+export type ArticleCategory = 'LGU & Ordinances' | 'Tax & BIR' | 'Press Release' | 'Event Recap' | (string & {});
 
 export interface Article {
   id: string;
@@ -302,7 +303,8 @@ export interface Resource {
   isPlaceholder: boolean;
 }
 
-export type AlbumCategory = 'Networking Nights' | 'Induction Ceremonies' | 'Outreach' | 'Seminars';
+/** The usual categories; the Secretariat can add more. */
+export type AlbumCategory = 'Networking Nights' | 'Induction Ceremonies' | 'Outreach' | 'Seminars' | (string & {});
 
 export interface Photo {
   src: string | null;

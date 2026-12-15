@@ -1,32 +1,34 @@
-import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
 import { memo } from 'react';
-import { ChevronLeft, ChevronRight, ImageIcon, Images } from 'lucide-react';
+import { ChevronRight, LayoutGrid, Rows3, Search, X } from 'lucide-react';
 import { useGalleryViewModel } from '../viewModels/useGalleryViewModel';
+import { DragScroll } from '../../../shared/components/DragScroll';
 import { PageHeader } from '../../../shared/components/PageHeader';
-import { Modal } from '../../../shared/components/Modal';
-import { PlaceholderBadge } from '../../../shared/components/PlaceholderBadge';
-import { Reveal } from '../../../shared/components/Reveal';
-import { formatDate } from '../../../shared/utils/format';
-import { AlbumSkeleton } from '../../../shared/components/Skeleton';
+import { Skel } from '../../../shared/components/Skeleton';
+import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
+import { AlbumCard, AlbumPoster, LatestAlbum, ShelfHead } from './GalleryParts';
 
-const PhotoPlaceholder = ({ label }: { label: string }) => (
-  <div className="grid h-full w-full place-items-center bg-navy-900 text-center text-white/40">
-    <span>
-      <ImageIcon className="mx-auto h-8 w-8" />
-      <span className="mt-2 block text-xs">{label}</span>
-    </span>
+const WALL = 'grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:pb-16';
+
+const ShelfSkeleton = () => (
+  <div className="flex gap-5 overflow-hidden" aria-hidden>
+    {[0, 1, 2, 3].map((i) => (
+      <div key={i} className="w-[78vw] shrink-0 space-y-3 sm:w-[300px] lg:w-[320px]">
+        <Skel className="aspect-video w-full rounded-2xl!" />
+        <Skel className="h-5 w-3/4" />
+      </div>
+    ))}
   </div>
 );
 
-/** Varied frame shapes so the wall reads like a photo spread, not a grid. */
-const SHAPES = ['aspect-[4/5]', 'aspect-[4/3]', 'aspect-square', 'aspect-[3/4]', 'aspect-[16/10]'];
-
-/** Media Gallery: categorized photo albums with a viewer. */
+/**
+ * Media Gallery, laid out like a media library: the page's Night River header
+ * features the newest album; a sticky bar filters by category, searches, and switches
+ * between shelves and a wall; then the latest albums and one shelf per
+ * category, each dragged sideways. Albums open their own page (a bento of
+ * photos).
+ */
 export const Gallery = memo(() => {
   const vm = useGalleryViewModel();
-  const album = vm.openAlbum;
-  const photo = album?.photos[vm.photoIndex];
-
   return (
     <div className="w-full bg-surface">
       <PageHeader
@@ -35,98 +37,150 @@ export const Gallery = memo(() => {
         title="Photos from chamber events"
         intro="Networking nights, induction ceremonies, seminars and outreach."
         nextBg="var(--color-surface)"
-      />
-      <div className="mx-auto w-full max-w-[1200px] px-5 pb-24 pt-4 sm:px-8">
-        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Filter albums">
-          {vm.categories.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="tab"
-              aria-selected={c === vm.category}
-              onClick={() => vm.setCategory(c)}
-              className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold ${c === vm.category ? 'bg-navy-900 text-white' : 'border border-line bg-white text-ink hover:border-slate/40'}`}
-            >
-              {c === 'All' ? 'All albums' : c}
-            </button>
-          ))}
-        </div>
-
-        {/* A staggered photo wall (CSS columns), each album keeps its own shape */}
-        <div className="mt-10 columns-1 gap-6 sm:columns-2 lg:columns-3">
-          {vm.isLoading
-            ? Array.from({ length: 3 }, (_, i) => <AlbumSkeleton key={i} />)
-            : vm.albums.map((a, i) => (
-                <Reveal key={a.id} delay={(i % 3) * 0.05} className="mb-8 break-inside-avoid">
-                  <button type="button" onClick={() => vm.open(a.id)} className="group block w-full text-left">
-                    <div className={`relative overflow-hidden rounded-[22px] bg-night ${SHAPES[i % SHAPES.length]}`}>
-                      {a.coverUrl ? (
-                        <img
-                          src={a.coverUrl}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          width={800}
-                          height={800}
-                          className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04]"
-                        />
-                      ) : (
-                        <PhotoPlaceholder label="Photos to be uploaded" />
-                      )}
-                      <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-night/80 px-2.5 py-1 text-xs font-semibold text-white">
-                        <Images className="h-3.5 w-3.5" /> {a.photos.length}
-                      </span>
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                      <span className="rounded-full bg-mist px-2.5 py-0.5 text-[11px] font-semibold text-cobalt-deep">{a.category}</span>
-                      <span className="text-slate">{formatDate(a.date)}</span>
-                      {a.isPlaceholder && <PlaceholderBadge className="text-slate" />}
-                    </div>
-                    <p className="mt-1.5 font-display text-xl leading-snug font-bold text-night group-hover:text-cobalt">{a.title}</p>
-                  </button>
-                </Reveal>
-              ))}
-        </div>
-        <LoadMoreSentinel list={vm.more} />
-      </div>
-
-      <Modal open={Boolean(album)} onClose={vm.close} title={album?.title ?? ''} size="xl">
-        {album && photo && (
-          <div>
-            <div className="relative overflow-hidden rounded-xl bg-navy-950">
-              <div className="grid aspect-[4/3] place-items-center sm:aspect-[16/10]">
-                {photo.src ? <img src={photo.src} alt={photo.caption} className="max-h-full max-w-full object-contain" /> : <PhotoPlaceholder label={photo.caption} />}
-              </div>
-              {album.photos.length > 1 && (
-                <>
-                  <button type="button" onClick={vm.prev} className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-navy-900 shadow" aria-label="Previous photo">
-                    <ChevronLeft className="h-5 w-5" />
-                  </button>
-                  <button type="button" onClick={vm.next} className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-navy-900 shadow" aria-label="Next photo">
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
-                </>
-              )}
+      >
+        {vm.latest ? (
+          <LatestAlbum album={vm.latest} />
+        ) : vm.recentLoading ? (
+          <div className="grid gap-8 lg:grid-cols-12" aria-hidden>
+            <Skel className="aspect-[16/10] w-full rounded-[22px]! opacity-20 lg:col-span-7" />
+            <div className="space-y-3 lg:col-span-5">
+              <Skel className="h-4 w-24 opacity-20" />
+              <Skel className="h-10 w-3/4 opacity-20" />
             </div>
-            <p className="mt-3 text-sm text-slate">
-              {vm.photoIndex + 1} / {album.photos.length} · {photo.caption}
-            </p>
-            <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
-              {album.photos.map((p, i) => (
+          </div>
+        ) : (
+          vm.recentError && <p className="text-white/75">{vm.recentError} Please refresh the page in a moment.</p>
+        )}
+      </PageHeader>
+
+      {/* Category, search and layout, kept in reach while scrolling. */}
+      <div id="albums" className="sticky top-[68px] z-30 scroll-mt-[68px] border-y border-line bg-surface/90 backdrop-blur">
+        <div className="container-page flex flex-col gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:px-0" role="radiogroup" aria-label="Category">
+            {vm.categories.map((c) => {
+              const on = c === vm.category;
+              return (
                 <button
-                  key={`${p.caption}-${i}`}
+                  key={c}
                   type="button"
-                  onClick={() => vm.setPhotoIndex(i)}
-                  className={`h-16 w-20 shrink-0 overflow-hidden rounded-lg ring-2 ${i === vm.photoIndex ? 'ring-royal-600' : 'ring-transparent'}`}
-                  aria-label={`Show photo ${i + 1}`}
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => vm.setCategory(c)}
+                  className={`h-9 shrink-0 rounded-full px-4 text-[13px] font-semibold transition-colors ${on ? 'bg-night text-white' : 'border border-line bg-white text-ink hover:border-slate/40'}`}
                 >
-                  {p.src ? <img src={p.src} alt="" className="h-full w-full object-cover object-top" /> : <PhotoPlaceholder label="" />}
+                  {c === 'All' ? 'All' : c}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="relative flex-1 lg:w-72 lg:flex-none">
+              <span className="sr-only">Search albums</span>
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate" aria-hidden />
+              <input
+                type="search"
+                value={vm.query}
+                onChange={(e) => vm.setQuery(e.target.value)}
+                placeholder="Album titles"
+                className="h-9 w-full rounded-full border border-line bg-white pr-9 pl-9 text-[13px] text-ink placeholder:text-slate/70 focus:border-cobalt focus:outline-none"
+              />
+              {vm.query && (
+                <button type="button" onClick={() => vm.setQuery('')} aria-label="Clear search" className="absolute top-1/2 right-2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-slate hover:text-night">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </label>
+            <div className="flex rounded-full border border-line bg-white p-0.5" role="radiogroup" aria-label="Layout">
+              {(
+                [
+                  ['shelves', Rows3, 'Shelves'],
+                  ['wall', LayoutGrid, 'Wall'],
+                ] as const
+              ).map(([v, Icon, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={vm.view === v}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => vm.setView(v)}
+                  className={`grid h-8 w-8 place-items-center rounded-full transition-colors ${vm.view === v ? 'bg-night text-white' : 'text-slate hover:text-night'}`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden />
                 </button>
               ))}
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="container-page pt-10 pb-24">
+        {vm.showWall ? (
+          <section aria-label="Albums">
+            <p className="text-xs font-bold tracking-[0.16em] text-slate uppercase" aria-live="polite">
+              {vm.wallLoading ? 'Loading…' : `${vm.wallCount} ${vm.wallCount === 1 ? 'album' : 'albums'}`}
+              {(vm.category !== 'All' || vm.query) && (
+                <button type="button" onClick={vm.clear} className="ml-4 font-semibold tracking-normal text-royal-600 normal-case hover:text-navy-900">
+                  Clear filters
+                </button>
+              )}
+            </p>
+            {vm.wallLoading ? (
+              <ul aria-hidden className={`mt-8 ${WALL}`}>
+                {[0, 1, 2].map((i) => (
+                  <li key={i}>
+                    <Skel className="aspect-[4/5] w-full rounded-[22px]!" />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className={`mt-8 ${WALL}`}>
+                {vm.wall.map((a) => (
+                  <AlbumPoster key={a.id} a={a} />
+                ))}
+              </ul>
+            )}
+            {!vm.wallLoading && vm.wall.length === 0 && <p className="mt-8 text-slate">{vm.wallError ?? 'No album matches that yet.'}</p>}
+            <LoadMoreSentinel list={vm.more} />
+          </section>
+        ) : (
+          <>
+            <p className="text-xs font-bold tracking-[0.16em] text-slate uppercase">{vm.recentLoading ? 'Loading…' : `${vm.total} ${vm.total === 1 ? 'album' : 'albums'}`}</p>
+            <section aria-label="Latest albums" className="mt-8">
+              <ShelfHead eyebrow="Just added" title="Latest albums" />
+              {vm.recentLoading ? (
+                <ShelfSkeleton />
+              ) : (
+                <DragScroll hint={false} fade="surface" arrows gapClass="gap-5" arrowTop="top-[28%]">
+                  {vm.latestAlbums.map((a, i) => (
+                    <AlbumCard key={a.id} a={a} isNew={i === 0} />
+                  ))}
+                </DragScroll>
+              )}
+            </section>
+            {vm.shelves.map((s) => (
+              <section key={s.category} aria-label={s.category} className="mt-16">
+                <ShelfHead
+                  eyebrow="Category"
+                  title={s.category}
+                  count={s.albums.length}
+                  action={
+                    <button type="button" onClick={() => vm.setCategory(s.category)} className="link-arrow shrink-0 text-sm">
+                      See all <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                  }
+                />
+                <DragScroll hint={false} fade="surface" arrows gapClass="gap-5" arrowTop="top-[28%]">
+                  {s.albums.map((a) => (
+                    <AlbumCard key={a.id} a={a} />
+                  ))}
+                </DragScroll>
+              </section>
+            ))}
+          </>
         )}
-      </Modal>
+      </div>
     </div>
   );
 });

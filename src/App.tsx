@@ -22,6 +22,7 @@ const loaders = {
   article: named(() => import('./features/news/views/ArticlePage'), 'ArticlePage'),
   resources: named(() => import('./features/resources/views/Resources'), 'Resources'),
   gallery: named(() => import('./features/gallery/views/Gallery'), 'Gallery'),
+  album: named(() => import('./features/gallery/views/AlbumPage'), 'AlbumPage'),
   contact: named(() => import('./features/contact/views/Contact'), 'Contact'),
   members: named(() => import('./features/members/views/Members'), 'Members'),
   memberProfile: named(() => import('./features/members/views/MemberProfile'), 'MemberProfile'),
@@ -44,6 +45,7 @@ const News = lazy(loaders.news);
 const ArticlePage = lazy(loaders.article);
 const Resources = lazy(loaders.resources);
 const Gallery = lazy(loaders.gallery);
+const AlbumPage = lazy(loaders.album);
 const Contact = lazy(loaders.contact);
 const Members = lazy(loaders.members);
 const MemberProfile = lazy(loaders.memberProfile);
@@ -98,6 +100,7 @@ function AnimatedRoutes() {
         <Route path="/news/:slug" element={page(<ArticlePage />)} />
         <Route path="/resources" element={page(<Resources />)} />
         <Route path="/gallery" element={page(<Gallery />)} />
+        <Route path="/gallery/:id" element={page(<AlbumPage />)} />
         <Route path="/contact" element={page(<Contact />)} />
         <Route path="/members" element={page(<Members />)} />
         <Route path="/members/:slug" element={page(<MemberProfile />)} />

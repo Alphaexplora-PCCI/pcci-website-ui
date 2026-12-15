@@ -9,7 +9,7 @@ import { formatDate } from '../../../shared/utils/format';
 export type { ContentKind };
 /**
  * `image`: one uploaded image (processed by the server). `photos`: several,
- * with captions. `category`: a picker whose list can grow ("Add new…").
+ * with captions. `category`: a dropdown you can type in, whose list can grow (a new entry is saved with the item).
  * `pdf`: the resource's file, uploaded right after saving. `tel`: digits only.
  */
 export type FieldType = 'text' | 'textarea' | 'paragraphs' | 'select' | 'date' | 'lines' | 'checkbox' | 'image' | 'photos' | 'category' | 'pdf' | 'tel' | 'email';
@@ -53,6 +53,8 @@ const sample: ContentField = { key: 'isPlaceholder', label: 'Show a “Sample”
 
 /** Starting choices; the Secretariat can add more (they are saved with the item). */
 export const DEFAULT_CATEGORIES: Partial<Record<ContentKind, string[]>> = {
+  articles: ['LGU & Ordinances', 'Tax & BIR', 'Press Release', 'Event Recap'],
+  albums: ['Networking Nights', 'Induction Ceremonies', 'Outreach', 'Seminars'],
   resources: ['Membership', 'Sponsorship', 'Business Guides', 'Seminar Materials'],
   affiliates: ['Local Government', 'Government Agency', 'Financial Institution', 'Academe', 'Industry Association', 'Civic'],
 };
@@ -60,7 +62,7 @@ export const DEFAULT_CATEGORIES: Partial<Record<ContentKind, string[]>> = {
 export const SCHEMA: Record<ContentKind, ContentField[]> = {
   articles: [
     { key: 'title', label: 'Title', type: 'text', required: true },
-    { key: 'category', label: 'Category', type: 'select', options: ['LGU & Ordinances', 'Tax & BIR', 'Press Release', 'Event Recap'], half: true },
+    { key: 'category', label: 'Category', type: 'category', half: true },
     { key: 'date', label: 'Date', type: 'date', half: true },
     { key: 'author', label: 'Author', type: 'text', half: true },
     { key: 'coverUrl', label: 'Cover image', type: 'image', image: { role: 'hero', folder: 'news' } },
@@ -79,7 +81,7 @@ export const SCHEMA: Record<ContentKind, ContentField[]> = {
   ],
   albums: [
     { key: 'title', label: 'Album title', type: 'text', required: true },
-    { key: 'category', label: 'Category', type: 'select', options: ['Networking Nights', 'Induction Ceremonies', 'Outreach', 'Seminars'], half: true },
+    { key: 'category', label: 'Category', type: 'category', half: true },
     { key: 'date', label: 'Date', type: 'date', half: true },
     { key: 'coverUrl', label: 'Cover image', type: 'image', image: { role: 'content', folder: 'gallery' } },
     { key: 'photos', label: 'Photos', type: 'photos', image: { role: 'content', folder: 'gallery' } },
