@@ -10,6 +10,7 @@ import { PageShell } from './shared/components/PageShell';
 import { Loader } from './shared/components/Loader';
 import { AdminShellSkeleton } from './shared/components/Skeleton';
 import { ScrollProgress } from './shared/components/ScrollProgress';
+import { NextEventFloat } from './features/events/views/NextEventFloat';
 
 /* Page-level views, one feature folder per navigation tab, all lazy-loaded. */
 const named = <T extends Record<string, unknown>>(loader: () => Promise<T>, key: keyof T) => () =>
@@ -133,6 +134,7 @@ function App() {
           <AnimatedRoutes />
         </main>
         {!admin && <Footer />}
+        {!admin && <NextEventFloat />}
       </SmoothScroller>
     </SessionProvider>
   );

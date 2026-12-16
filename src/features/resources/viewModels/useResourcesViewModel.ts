@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 import { useInfiniteList } from '../../../shared/hooks/useInfiniteList';
 import { useSession } from '../../../shared/hooks/useSession';
@@ -9,16 +10,36 @@ import type { Resource, ResourceCategory } from '../../../shared/models/types';
 
 export type ResourceFilter = ResourceCategory | 'All';
 
+/** The file type as a short upper-case label (PDF, DOCX, PPTX…), or "FILE" before one is uploaded. */
+export const fileLabel = (r: Resource) => (r.hasFile === false || !r.fileType ? 'FILE' : r.fileType.toUpperCase().replace(/^\./, '').slice(0, 4));
+
 /**
  * ViewModel for the Resource & Download Center. Category and search run in
- * the API; files are listed a batch at a time; a download link is only
- * asked for when the visitor clicks Download.
+ * the API and live in the URL (?cat=, ?q=); files are listed a batch at a
+ * time; a download link is only asked for when the visitor clicks Download.
  */
 export const useResourcesViewModel = () => {
   const { account, isActiveMember } = useSession();
-  const [category, setCategory] = useState<ResourceFilter>('All');
-  const [query, setQuery] = useState('');
+  const [params, setParams] = useSearchParams();
+  const category = (params.get('cat') ?? 'All') as ResourceFilter;
+  const setCategory = (c: ResourceFilter) =>
+    setParams((p) => {
+      const next = new URLSearchParams(p);
+      if (c === 'All') next.delete('cat');
+      else next.set('cat', c);
+      return next;
+    });
+  const [query, setQuery] = useState(() => params.get('q') ?? '');
   const q = useDebouncedValue(query.trim(), 300);
+  useEffect(() => {
+    setParams((p) => {
+      const next = new URLSearchParams(p);
+      if (q) next.set('q', q);
+      else next.delete('q');
+      return next;
+    }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
   const list = useInfiniteList<Resource>(
     (cursor, signal) => fetchResourcesPage({ category: category === 'All' ? undefined : category, q: q || undefined }, cursor, signal),
     [category, q],
@@ -51,6 +72,12 @@ export const useResourcesViewModel = () => {
     query,
     setQuery,
     resources: list.items,
+    total: list.total ?? list.items.length,
+    filtered: category !== 'All' || q !== '',
+    clearFilters: () => {
+      setQuery('');
+      setCategory('All');
+    },
     isLoading: list.isLoading,
     more: list,
     isActiveMember,

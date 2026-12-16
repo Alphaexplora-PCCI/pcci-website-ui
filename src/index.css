@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` follows the admin's Light/Dark switch (only the admin uses it). */
+@custom-variant dark (&:where([data-admin-theme=dark], [data-admin-theme=dark] *));
+
 /* ──────────────────────────────────────────────────────────────
    PCCI New Marikina, design tokens (v4 "The Current")
    See BRAND.md for usage rules. Legacy token names (navy, royal,
@@ -128,36 +131,36 @@
   line-height: 1.5;
 }
 
-@media (prefers-color-scheme: dark) {
-  .admin-ui {
-    color-scheme: dark;
-    --adm-ground: #18181a;
-    --adm-panel: #1d1d20;
-    --adm-subtle: #232326;
-    --adm-line-soft: #2a2a2e;
-    --adm-line: #333338;
-    --adm-line-strong: #4a4a50;
-    --adm-strong: #f3f0e8;
-    --adm-text: #dcd9d1;
-    --adm-muted: #9b988f;
-    --adm-faint: #6f6d68;
-    --adm-primary: #ece8de;
-    --adm-on-primary: #18181a;
-    --adm-primary-hover: #b8c3ef;
-    --adm-primary-text: #a9b6ea;
-    --adm-primary-soft: #26283a;
-    --adm-primary-line: #3d4266;
-    --adm-accent: #a9b6ea;
-    --adm-success-soft: #1f2a22;
-    --adm-success-text: #8fbf98;
-    --adm-warning-soft: #2c261a;
-    --adm-warning-text: #d6b46e;
-    --adm-danger-soft: #2e1f1f;
-    --adm-danger-text: #e09a96;
-    --adm-danger: #c9545b;
-    --adm-focus: #a9b6ea;
-    --adm-shadow-pop: 0 18px 40px -20px rgb(0 0 0 / 0.7);
-  }
+/* Dark admin: chosen with the Light/Dark switch, or following the device
+   (the attribute is set on <html> before the page paints, see index.html). */
+:root[data-admin-theme='dark'] .admin-ui {
+  color-scheme: dark;
+  --adm-ground: #18181a;
+  --adm-panel: #1d1d20;
+  --adm-subtle: #232326;
+  --adm-line-soft: #2a2a2e;
+  --adm-line: #333338;
+  --adm-line-strong: #4a4a50;
+  --adm-strong: #f3f0e8;
+  --adm-text: #dcd9d1;
+  --adm-muted: #9b988f;
+  --adm-faint: #6f6d68;
+  --adm-primary: #ece8de;
+  --adm-on-primary: #18181a;
+  --adm-primary-hover: #b8c3ef;
+  --adm-primary-text: #a9b6ea;
+  --adm-primary-soft: #26283a;
+  --adm-primary-line: #3d4266;
+  --adm-accent: #a9b6ea;
+  --adm-success-soft: #1f2a22;
+  --adm-success-text: #8fbf98;
+  --adm-warning-soft: #2c261a;
+  --adm-warning-text: #d6b46e;
+  --adm-danger-soft: #2e1f1f;
+  --adm-danger-text: #e09a96;
+  --adm-danger: #c9545b;
+  --adm-focus: #a9b6ea;
+  --adm-shadow-pop: 0 18px 40px -20px rgb(0 0 0 / 0.7);
 }
 
 .admin-ui h1, .admin-ui h2, .admin-ui h3 {
@@ -373,6 +376,21 @@
   to {
     transform: translate3d(-50%, 0, 0);
   }
+}
+
+/* Home hero: the photo on screen drifts in slowly (Ken Burns); the bar under
+   the buttons fills while it shows. Both stop for reduced motion. */
+@keyframes hero-drift {
+  from { transform: scale(1.03) translate3d(0, 0, 0); }
+  to { transform: scale(1.12) translate3d(-1.5%, -1%, 0); }
+}
+@keyframes hero-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-drift, .hero-fill { animation: none !important; }
+  .hero-fill { transform: scaleX(1); }
 }
 
 /* ── Colour Bloom (Media gallery) ──────────────────────────────

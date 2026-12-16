@@ -1,2 +1,2 @@
-// Retired: the directory now lists members as register entries (features/members/views/RegisterTable.tsx). Safe to delete this file.
+// Retired: the directory now lists members as certificate cards (features/members/views/MemberCertificates.tsx). Safe to delete this file.
 export {};

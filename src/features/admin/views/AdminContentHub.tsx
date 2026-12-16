@@ -1,9 +1,20 @@
-import { useEffect, useRef } from 'react';
-import { Link } from 'react-router';
-import { Search, X } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { Clock, ExternalLink, FileText, FolderOpen, Handshake, History, Images, Layers, Newspaper, Plus, Search, TriangleAlert, UserRound, X } from 'lucide-react';
 import { useContentHubViewModel, type HighlightPart } from '../viewModels/useContentHubViewModel';
 import { Badge, Content, EmptyState, Header, ResultsSkeleton } from './adminUi';
-import { Skel } from '../../../shared/components/Skeleton';
+import { type MenuItem } from './dataTable';
+import { GridCard, Meta, Pill, StatCard, StatRow, ToolbarCard } from './cardGrid';
+import { PILL } from './pillColors';
+
+/** Each section's picture: an icon on a tinted band. */
+const SECTION_ART: Record<string, { icon: ReactNode; tint: string }> = {
+  articles: { icon: <Newspaper strokeWidth={1.4} aria-hidden />, tint: 'bg-[#E8EEFF] text-[#2645F5] dark:bg-[#2645F5]/15 dark:text-[#A9B8FF]' },
+  resources: { icon: <FileText strokeWidth={1.4} aria-hidden />, tint: 'bg-[#FFF4D6] text-[#8A5A00] dark:bg-[#E8A400]/12 dark:text-[#F2C766]' },
+  albums: { icon: <Images strokeWidth={1.4} aria-hidden />, tint: 'bg-[#E3F6EC] text-[#0B7A3E] dark:bg-[#0B7A3E]/20 dark:text-[#7FD8A6]' },
+  officers: { icon: <UserRound strokeWidth={1.4} aria-hidden />, tint: 'bg-[#EFE8FF] text-[#5B3CC4] dark:bg-[#5B3CC4]/20 dark:text-[#C4B3FF]' },
+  affiliates: { icon: <Handshake strokeWidth={1.4} aria-hidden />, tint: 'bg-[#E4F4F8] text-[#0E6E85] dark:bg-[#0E6E85]/25 dark:text-[#86D3E6]' },
+};
 
 const Marked = ({ parts }: { parts: HighlightPart[] }) => (
   <>
@@ -25,6 +36,7 @@ const Marked = ({ parts }: { parts: HighlightPart[] }) => (
  */
 export const AdminContentHub = () => {
   const vm = useContentHubViewModel();
+  const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
 
   // "/" jumps to the search box, as in most editors.
@@ -43,41 +55,56 @@ export const AdminContentHub = () => {
   return (
     <>
       <Header title="Manage content" subtitle="Search news, files, photos, officers and affiliates, or open a section to add, edit or remove what visitors see. Events have their own tab." />
-      <Content>
-        <form role="search" onSubmit={(e) => e.preventDefault()} className="relative max-w-[720px]">
-          <label htmlFor="content-search" className="sr-only">
-            Search all website content
-          </label>
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-adm-faint" />
-          <input
-            ref={input}
-            id="content-search"
-            type="search"
-            value={vm.query}
-            onChange={(e) => vm.setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && vm.setQuery('')}
-            placeholder="Search all website content"
-            autoComplete="off"
-            className="adm-input !h-12 pr-20 pl-11 !text-[15px]"
+      <Content className="space-y-4">
+        <StatRow>
+          <StatCard icon={<Layers />} label="Items on the website" value={vm.totals.items} loading={!vm.totals.loaded} />
+          <StatCard
+            icon={<TriangleAlert />}
+            label="Sample text to replace"
+            value={vm.totals.samples}
+            loading={!vm.totals.loaded}
+            accent={vm.totals.samples > 0}
+            hint="Placeholders from the website’s launch, still to be replaced with real content."
           />
-          {vm.query ? (
-            <button type="button" onClick={() => vm.setQuery('')} aria-label="Clear search" className="absolute top-1/2 right-3 grid h-8 w-8 -translate-y-1/2 place-items-center text-adm-faint hover:text-adm-strong">
-              <X className="h-4 w-4" />
-            </button>
-          ) : (
-            <kbd className="adm-num pointer-events-none absolute top-1/2 right-4 hidden -translate-y-1/2 border border-adm-line-strong px-1.5 text-[12px] text-adm-faint sm:block">/</kbd>
-          )}
-        </form>
+          <StatCard icon={<History />} label="Changed in 30 days" value={vm.totals.recent} loading={!vm.totals.loaded} />
+        </StatRow>
+
+        <ToolbarCard>
+          <form role="search" onSubmit={(e) => e.preventDefault()} className="relative min-w-[220px] flex-1">
+            <label htmlFor="content-search" className="sr-only">
+              Search all website content
+            </label>
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-adm-faint" />
+            <input
+              ref={input}
+              id="content-search"
+              type="search"
+              value={vm.query}
+              onChange={(e) => vm.setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && vm.setQuery('')}
+              placeholder="Search all website content: news, files, albums, officers, affiliates…"
+              autoComplete="off"
+              className="h-9 w-full rounded-lg border border-adm-line-strong bg-adm-panel pr-10 pl-9 text-[13px] text-adm-strong placeholder:text-adm-faint focus:border-adm-accent focus:shadow-[0_0_0_1px_var(--adm-accent)] focus:outline-none!"
+            />
+            {vm.query ? (
+              <button type="button" onClick={() => vm.setQuery('')} aria-label="Clear search" className="absolute top-1/2 right-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded text-adm-faint hover:text-adm-strong">
+                <X className="h-4 w-4" />
+              </button>
+            ) : (
+              <kbd className="adm-num pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-adm-line-strong px-1.5 text-[11px] text-adm-faint sm:block">/</kbd>
+            )}
+          </form>
+        </ToolbarCard>
 
         {vm.searching ? (
-          <section aria-live="polite" className="mt-8">
+          <section aria-live="polite">
             {vm.pending && vm.results.length === 0 ? (
               <ResultsSkeleton />
             ) : vm.results.length === 0 ? (
               <EmptyState title={`Nothing on the website mentions “${vm.query.trim()}”.`} />
             ) : (
               <>
-                <div className="adm-panel">
+                <div className="overflow-hidden rounded-xl border border-adm-line bg-adm-panel">
                 <p className="border-b border-adm-line px-5 py-3.5 text-sm text-adm-muted">
                   <span className="font-semibold text-adm-strong">
                     {vm.results.length} {vm.results.length === 1 ? 'result' : 'results'}
@@ -116,20 +143,65 @@ export const AdminContentHub = () => {
           </section>
         ) : (
           <>
-            <h2 className="mt-10 mb-3 text-[16px] text-adm-strong">Sections</h2>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-3">
-              {vm.sections.map((s) => (
-                <li key={s.slug}>
-                  <Link to={s.slug} aria-label={`Open ${s.label}`} className="adm-panel group flex h-full flex-col px-5 py-4 transition-colors hover:border-adm-line-strong">
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="adm-head text-[17px] text-adm-strong group-hover:underline">{s.label}</span>
-                      {s.count === undefined ? <Skel className="h-3 w-14" /> : <span className="adm-num text-[13px] text-adm-muted">{s.count} {s.count === 1 ? 'item' : 'items'}</span>}
-                    </span>
-                    <span className="mt-1.5 text-[13px] leading-relaxed text-adm-muted">{s.description}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <h2 className="sr-only">Sections</h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+              {vm.sections.map((s) => {
+                const art = SECTION_ART[s.id]!;
+                const menu: MenuItem[] = [
+                  { label: `Open ${s.label}`, icon: <FolderOpen />, onClick: () => navigate(s.slug) },
+                  { label: `New ${s.noun}`, icon: <Plus />, onClick: () => navigate(`${s.slug}/new`) },
+                  { label: 'View on website', icon: <ExternalLink />, to: s.publicPath, external: true },
+                  ...(s.samples > 0 ? [{ label: `Show sample text (${s.samples})`, icon: <TriangleAlert />, onClick: () => navigate(`${s.slug}?status=sample`), hint: 'Placeholders still to replace.' }] : []),
+                ];
+                return (
+                  <GridCard
+                    key={s.slug}
+                    to={s.slug}
+                    title={s.label}
+                    menu={menu}
+                    menuLabel={`More actions for ${s.label}`}
+                    mediaHeight="h-[108px]"
+                    media={<div className={`grid h-full place-items-center [&_svg]:h-10 [&_svg]:w-10 ${art.tint}`}>{art.icon}</div>}
+                    pills={
+                      s.count === undefined ? undefined : (
+                        <>
+                          <Pill className={PILL.plain}>
+                            {s.count} {s.count === 1 ? 'item' : 'items'}
+                          </Pill>
+                          {s.samples > 0 && <Pill className={PILL.amber}>{s.samples} sample</Pill>}
+                        </>
+                      )
+                    }
+                    blurb={s.description}
+                    meta={
+                      s.count === undefined ? (
+                        <li className="h-3 w-24 animate-pulse rounded bg-adm-subtle" />
+                      ) : (
+                        <>
+                          <Meta icon={<Clock />}>{s.lastUpdated ? `Last change ${s.lastUpdated}` : 'Nothing added yet'}</Meta>
+                          {s.recent > 0 && <Meta icon={<History />}>{s.recent} changed in the last 30 days</Meta>}
+                          {s.samples > 0 ? (
+                            <Meta icon={<TriangleAlert />} tone="text-adm-warning-text">
+                              {s.samples} still {s.samples === 1 ? 'shows' : 'show'} sample text
+                            </Meta>
+                          ) : (
+                            s.count > 0 && <Meta icon={<Layers />}>All real content</Meta>
+                          )}
+                        </>
+                      )
+                    }
+                    footer={
+                      <>
+                        <span className="truncate font-medium text-adm-strong">Open →</span>
+                        <Link to={`${s.slug}/new`} className="relative z-10 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 font-medium text-adm-strong hover:bg-adm-subtle">
+                          <Plus className="h-3.5 w-3.5" aria-hidden /> New {s.noun}
+                        </Link>
+                      </>
+                    }
+                  />
+                );
+              })}
+            </div>
           </>
         )}
       </Content>

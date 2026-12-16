@@ -13,7 +13,7 @@ import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type Rea
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { useLenis } from 'lenis/react';
-import { ChevronLeft, ChevronRight, Loader2, Lock, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Lock, Monitor, Moon, Search, Sun, X } from 'lucide-react';
 import { Skel, SkeletonGroup } from '../../../shared/components/Skeleton';
 
 /* ── Page layout ─────────────────────────────────────── */
@@ -756,3 +756,32 @@ export const Facts = ({ rows }: { rows: [string, ReactNode][] }) => (
     ))}
   </dl>
 );
+
+/** Light / Dark / Device switch for the admin's colours. */
+export const ThemeSwitch = ({ value, onChange }: { value: 'light' | 'dark' | 'system'; onChange: (v: 'light' | 'dark' | 'system') => void }) => {
+  const options = [
+    { id: 'light' as const, label: 'Light', icon: <Sun className="h-3.5 w-3.5" aria-hidden /> },
+    { id: 'dark' as const, label: 'Dark', icon: <Moon className="h-3.5 w-3.5" aria-hidden /> },
+    { id: 'system' as const, label: 'Device', icon: <Monitor className="h-3.5 w-3.5" aria-hidden /> },
+  ];
+  return (
+    <div role="radiogroup" aria-label="Colour theme" className="grid grid-cols-3 gap-0.5 rounded-lg border border-adm-line bg-adm-subtle p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="radio"
+          aria-checked={value === o.id}
+          title={o.id === 'system' ? 'Follow this device’s light or dark setting' : `${o.label} colours`}
+          onClick={() => onChange(o.id)}
+          className={`flex h-7 items-center justify-center gap-1.5 rounded-md text-[12px] transition-colors ${
+            value === o.id ? 'bg-adm-panel font-medium text-adm-strong shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-adm-muted hover:text-adm-strong'
+          }`}
+        >
+          {o.icon}
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+};

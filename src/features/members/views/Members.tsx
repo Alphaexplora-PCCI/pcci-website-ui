@@ -11,12 +11,13 @@ import { CTAButton } from '../../../shared/components/CTAButton';
 import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
 import { DirectoryFilters } from './DirectoryFilters';
 import { PartnerStrip } from './PartnerStrip';
-import { RegisterEntry, RegisterHead, RegisterSkeleton } from './RegisterTable';
+import { CertificateGrid, CertificateSkeleton } from './MemberCertificates';
 
 /**
  * Members directory as "The Register": a publication masthead with the
- * chamber's figures, the register of member businesses (numbered entries with
- * a member-since stamp), the next event, member benefits, partners.
+ * chamber's figures, the member businesses as membership certificates
+ * (numbered, with a member-since stamp), the next event, member benefits,
+ * partners.
  */
 export const Members = memo(() => {
   const vm = useMembersViewModel();
@@ -79,20 +80,9 @@ export const Members = memo(() => {
             </Notice>
           )}
 
-          <RegisterRule className="mt-6" />
-          <RegisterHead />
-          {vm.isLoading ? (
-            <RegisterSkeleton count={6} label="Loading members" />
-          ) : (
-            vm.results.length > 0 && (
-              <ol className="border-t border-night/15">
-                {vm.results.map((m, i) => (
-                  <RegisterEntry key={m.id} member={m} no={i + 1} />
-                ))}
-              </ol>
-            )
-          )}
-          <LoadMoreSentinel list={vm.more} placeholder={<RegisterSkeleton count={3} label="Loading more members" />} />
+          <RegisterRule className="mt-6 mb-8" />
+          {vm.isLoading ? <CertificateSkeleton count={8} label="Loading members" /> : vm.results.length > 0 && <CertificateGrid members={vm.results} />}
+          <LoadMoreSentinel list={vm.more} placeholder={<CertificateSkeleton count={4} label="Loading more members" />} className="mt-6" />
           {!vm.isLoading && vm.error && vm.results.length === 0 && (
             <Notice tone="warning" className="mt-6">
               The directory could not be loaded right now ({vm.error}). Please refresh the page in a moment.

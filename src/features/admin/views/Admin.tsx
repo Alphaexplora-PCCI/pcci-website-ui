@@ -20,6 +20,7 @@ import { AdminEventWizard } from './AdminEventWizard';
 import { AdminContentList } from './AdminContentList';
 import { AdminContentWizard } from './AdminContentWizard';
 import { AdminEmailChanges } from './AdminEmailChanges';
+import { ThemeSwitch } from './adminUi';
 
 /** /admin/content/events/… → /admin/events/… */
 const OldEventLink = () => {
@@ -96,7 +97,10 @@ export const Admin = memo(() => {
           </span>
         </Link>
         <div className="mt-10 -ml-4 flex-1">{nav}</div>
-        <div className="border-t border-adm-line pt-5">{account}</div>
+        <div className="space-y-5 border-t border-adm-line pt-5">
+          <ThemeSwitch value={vm.theme} onChange={vm.setTheme} />
+          {account}
+        </div>
       </aside>
 
       {/* Phone / tablet top bar + Menu drawer */}
@@ -116,7 +120,10 @@ export const Admin = memo(() => {
             <motion.div id="admin-drawer" initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden border-t border-adm-line">
               <div className="space-y-5 px-5 pt-3 pb-5">
                 <div className="-ml-4">{nav}</div>
-                <div className="border-t border-adm-line pt-4">{account}</div>
+                <div className="space-y-4 border-t border-adm-line pt-4">
+                  <ThemeSwitch value={vm.theme} onChange={vm.setTheme} />
+                  {account}
+                </div>
               </div>
             </motion.div>
           )}

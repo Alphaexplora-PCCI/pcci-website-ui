@@ -188,14 +188,18 @@ export const respondToEvent = async (eventId: string, response: 'attending' | 'd
 
 /* ── Content ─────────────────────────────────────────── */
 
-export const fetchArticlesPage = (category: string | null, cursor: string | null, signal?: Signal): Promise<ListPage<Article>> =>
-  fetchPage<Article>('/articles', cursor, { query: { category: category ?? undefined }, limit: BATCH.articles, signal });
+export const fetchArticlesPage = (category: string | null, cursor: string | null, signal?: Signal, q?: string): Promise<ListPage<Article>> =>
+  fetchPage<Article>('/articles', cursor, { query: { category: category ?? undefined, q: q || undefined }, limit: BATCH.articles, signal });
 
 export const fetchLatestArticles = async (limit: number, signal?: Signal) => (await fetchPage<Article>('/articles', null, { limit, signal })).items;
 
 /** Other articles in the same category. */
-export const fetchRelatedArticles = async (category: string, excludeId: string, signal?: Signal) =>
-  (await fetchPage<Article>('/articles', null, { query: { category, exclude: excludeId }, limit: 3, signal })).items;
+export const fetchRelatedArticles = async (category: string, excludeId: string, signal?: Signal, limit = 3) =>
+  (await fetchPage<Article>('/articles', null, { query: { category, exclude: excludeId }, limit, signal })).items;
+
+/** The newest articles except one (the one being read). */
+export const fetchOtherArticles = async (excludeId: string, limit: number, signal?: Signal) =>
+  (await fetchPage<Article>('/articles', null, { query: { exclude: excludeId }, limit, signal })).items;
 
 export const fetchArticleBySlug = (slug: string, signal?: Signal) => orNull(request<Article>(`/articles/${encodeURIComponent(slug)}`, { signal }));
 

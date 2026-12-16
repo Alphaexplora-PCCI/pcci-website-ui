@@ -10,6 +10,14 @@
       name="description"
       content="PCCI New Marikina is the Philippine Chamber of Commerce & Industry chapter for New Marikina. Stronger businesses. A more progressive Marikina."
     />
+    <script>
+      // Admin colours (Light / Dark / follow the device), applied before the first paint.
+      try {
+        var t = localStorage.getItem('pcci.admin.theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-admin-theme', t);
+      } catch (e) {}
+    </script>
     <title>PCCI New Marikina | Stronger businesses. A more progressive Marikina.</title>
   </head>
   <body>

@@ -4,6 +4,7 @@ import { fetchAdminCounts, fetchHappeningNow } from '../../../shared/models/admi
 import type { HappeningNowEvent } from '../../../shared/models/types';
 import { initials } from '../../../shared/utils/format';
 import { useAdminData, useAdminSession, useAdminToast, dismissToast } from './adminStore';
+import { useAdminTheme } from './useAdminTheme';
 
 export type AdminNavIcon = 'dashboard' | 'applications' | 'payments' | 'members' | 'events' | 'content' | 'email';
 
@@ -29,6 +30,7 @@ export const useAdminShellViewModel = () => {
     [user?.email],
   );
   const toast = useAdminToast();
+  const { theme, setTheme } = useAdminTheme();
   const { pathname } = useLocation();
 
   // Events with door check-in open now, checked again every 2 minutes, so the
@@ -51,5 +53,5 @@ export const useAdminShellViewModel = () => {
   }
 
   const nav = ADMIN_NAV.map((n) => ({ ...n, badge: n.count ? counts[n.count] : 0 }));
-  return { user, userInitials: user ? initials(user.name) || 'S' : '', signOut, nav, toast, dismissToast, menuOpen, setMenuOpen, happeningNow };
+  return { user, userInitials: user ? initials(user.name) || 'S' : '', signOut, nav, toast, dismissToast, menuOpen, setMenuOpen, happeningNow, theme, setTheme };
 };

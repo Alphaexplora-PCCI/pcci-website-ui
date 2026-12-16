@@ -58,6 +58,34 @@ export const useHomeViewModel = () => {
   };
 };
 
+export interface HeroSlide {
+  src: string;
+  alt: string;
+  caption: string;
+  /** Where the faces are, so a narrow phone crop keeps them. */
+  focus: string;
+}
+
+/** The hero's photos, crossfading one after another. */
+const HERO_SLIDES: HeroSlide[] = [
+  { src: '/images/community-fellowship.webp', alt: 'PCCI New Marikina members and partners giving a thumbs-up at a chamber gathering', caption: 'Members and partners at a chamber gathering', focus: '50% 78%' },
+  { src: '/images/community-members.webp', alt: 'Chamber members and officers in a group photo', caption: 'Chamber members and officers', focus: '50% 72%' },
+  { src: '/images/community-awards.webp', alt: 'Members recognised on stage at a business forum', caption: 'Members recognised on stage', focus: '45% 40%' },
+];
+
+/** Seconds each hero photo stays before the next fades in. */
+export const HERO_SLIDE_SECONDS = 7;
+
+/** Hero: the photos and the chamber's figures. */
+export const useHeroViewModel = () => {
+  const stats = useAsyncResource<Stat[]>(() => fetchStats(), []);
+  return {
+    slides: HERO_SLIDES,
+    stats: stats.data,
+    statsArePlaceholder: stats.data.some((s) => s.isPlaceholder),
+  };
+};
+
 /** The next few events. */
 export const useFeaturedEventsViewModel = () => {
   const events = useAsyncResource<ChamberEvent[]>((signal) => fetchUpcomingEvents(HOME.events, signal), []);

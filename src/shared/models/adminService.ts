@@ -138,9 +138,11 @@ export interface AdminMembersPage {
   counts: Record<MemberRosterFilter, number>;
 }
 
-/** One numbered page of the roster (10 rows) for a tab and search. */
-export const fetchAdminMembersPage = async (filter: MemberRosterFilter, q: string, page: number, signal?: Signal): Promise<AdminMembersPage> => {
-  const res = await fetchPage<AdminMemberRow>('/admin/members', null, { ...admin, query: { ...rosterQuery(filter, q), page }, limit: ADMIN_BATCH, signal });
+export type MemberSort = 'name' | 'name_desc' | 'newest' | 'renewal';
+
+/** One numbered page of the roster (10 rows) for a tab, search and order. */
+export const fetchAdminMembersPage = async (filter: MemberRosterFilter, q: string, page: number, signal?: Signal, sort: MemberSort = 'name'): Promise<AdminMembersPage> => {
+  const res = await fetchPage<AdminMemberRow>('/admin/members', null, { ...admin, query: { ...rosterQuery(filter, q), page, sort }, limit: ADMIN_BATCH, signal });
   const meta = res.meta as { page?: number; pageCount?: number; counts?: Record<MemberRosterFilter, number> };
   return { rows: res.items, page: meta.page ?? page, pageCount: meta.pageCount ?? 1, counts: meta.counts ?? { all: 0, due: 0, expired: 0, unlisted: 0, featured: 0, terminated: 0 } };
 };
@@ -183,15 +185,58 @@ export type EventAudienceFilter = EventVisibility | 'all';
 const audience = (v: EventAudienceFilter) => (v === 'all' ? undefined : v);
 
 /** One batch of a tab (Upcoming, Drafts, Past, Cancelled, Archived), with ticket and RSVP figures. */
-export const fetchAdminEventsPage = (phase: EventPhase, visibility: EventAudienceFilter, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<AdminEventSummary>> =>
-  fetchPage<AdminEventSummary>('/admin/events', cursor, { ...admin, query: { phase, visibility: audience(visibility), q: q || undefined }, limit: ADMIN_BATCH, signal });
+/** date: soonest first; date_desc: latest first; name: A–Z; newest: last created. Unset: by date, in the tab's usual direction. */
+export type EventSort = 'date' | 'date_desc' | 'name' | 'newest';
+
+/** A stage, or "all": every event that isn't archived. */
+export type EventPhaseFilter = EventPhase | 'all';
+
+export interface AdminEventStats {
+  upcomingThisMonth: number;
+  happeningThisWeek: number;
+  completedThisMonth: number;
+}
+
+/** The three figures above Admin › Events (Manila dates). */
+export const fetchAdminEventStats = (signal?: Signal) => request<AdminEventStats>('/admin/events/stats', { ...admin, signal });
+
+/** Every event of a status, audience and search, for the CSV export only. */
+export const fetchAllAdminEvents = (phase: EventPhaseFilter, visibility: EventAudienceFilter, q: string) =>
+  fetchAll<AdminEventSummary>('/admin/events', { ...admin, query: { phase, visibility: audience(visibility), q: q || undefined } });
+
+export interface AdminEventsNumberedPage {
+  items: AdminEventSummary[];
+  page: number;
+  pageCount: number;
+  total: number;
+}
+
+/** One numbered page of events (10 rows) for a tab, audience, search and order. */
+export const fetchAdminEventsNumbered = async (
+  phase: EventPhaseFilter,
+  visibility: EventAudienceFilter,
+  q: string,
+  page: number,
+  sort: EventSort | null,
+  signal?: Signal,
+  pageSize = ADMIN_BATCH,
+): Promise<AdminEventsNumberedPage> => {
+  const res = await fetchPage<AdminEventSummary>('/admin/events', null, {
+    ...admin,
+    query: { phase, visibility: audience(visibility), q: q || undefined, page, sort: sort ?? undefined },
+    limit: pageSize,
+    signal,
+  });
+  const meta = res.meta as { page?: number; pageCount?: number };
+  return { items: res.items, page: meta.page ?? page, pageCount: meta.pageCount ?? 1, total: res.total ?? res.items.length };
+};
 
 /** Events whose door check-in is open now (from 2 hours before the start to the end of the event day). */
 export const fetchHappeningNow = (signal?: Signal) => request<HappeningNowEvent[]>('/admin/events/happening-now', { ...admin, signal });
 
 /** How many events each tab holds, with the search and audience applied. */
 export const fetchAdminEventCounts = (visibility: EventAudienceFilter, q: string, signal?: Signal) =>
-  request<Record<EventPhase, number>>('/admin/events/counts', { ...admin, query: { visibility: audience(visibility), q: q || undefined }, signal });
+  request<Record<EventPhaseFilter, number>>('/admin/events/counts', { ...admin, query: { visibility: audience(visibility), q: q || undefined }, signal });
 
 /** One event with its figures: sales, revenue, capacity, attendance, RSVPs. */
 export const fetchAdminEventSummary = (id: string, signal?: Signal) => request<AdminEventDetail>(`/admin/events/${id}/summary`, { ...admin, signal });
@@ -321,6 +366,67 @@ interface ContentMap {
 /** One batch of a content section, with an optional search. */
 export const fetchContentPage = <K extends ContentKind>(kind: K, q: string, cursor: string | null, signal?: Signal): Promise<ListPage<ContentMap[K]>> =>
   fetchPage<ContentMap[K]>(`/admin/content/${kind}`, cursor, { ...admin, query: { q: q || undefined }, limit: ADMIN_BATCH, signal });
+
+export type ContentSort = 'default' | 'newest' | 'oldest' | 'name' | 'name_desc';
+export type ContentStatusFilter = 'all' | 'published' | 'sample';
+export interface ContentListFilters {
+  q: string;
+  /** '' for every category. */
+  category: string;
+  status: ContentStatusFilter;
+  sort: ContentSort;
+}
+
+/** An item as the admin list sends it: the item plus when it last changed. */
+export type AdminContentItem<K extends ContentKind = ContentKind> = ContentMap[K] & { updatedAt?: string };
+
+export interface ContentNumberedPage<K extends ContentKind = ContentKind> {
+  items: AdminContentItem<K>[];
+  page: number;
+  pageCount: number;
+  total: number;
+}
+
+const contentQuery = (f: Partial<ContentListFilters>) => ({
+  q: f.q || undefined,
+  category: f.category || undefined,
+  status: f.status && f.status !== 'all' ? f.status : undefined,
+});
+
+/** One numbered page of a content section, filtered and ordered. */
+export const fetchContentNumbered = async <K extends ContentKind>(kind: K, f: ContentListFilters, page: number, pageSize: number, signal?: Signal): Promise<ContentNumberedPage<K>> => {
+  const res = await fetchPage<AdminContentItem<K>>(`/admin/content/${kind}`, null, {
+    ...admin,
+    query: { ...contentQuery(f), sort: f.sort === 'default' ? undefined : f.sort, page },
+    limit: pageSize,
+    signal,
+  });
+  const meta = res.meta as { page?: number; pageCount?: number };
+  return { items: res.items, page: meta.page ?? page, pageCount: meta.pageCount ?? 1, total: res.total ?? res.items.length };
+};
+
+export interface ContentFacets {
+  total: number;
+  published: number;
+  sample: number;
+  categories: { value: string; count: number }[];
+}
+
+/** Counts for a section's Category and Status menus (each with the other filters and the search applied). */
+export const fetchContentFacets = (kind: ContentKind, f: Partial<ContentListFilters>, signal?: Signal) =>
+  request<ContentFacets>(`/admin/content/${kind}/facets`, { ...admin, query: contentQuery(f), signal });
+
+export interface ContentOverviewEntry {
+  total: number;
+  /** Items still showing sample text. */
+  samples: number;
+  /** Changed in the last 30 days. */
+  recent: number;
+  lastUpdated: string | null;
+}
+
+/** Manage content at a glance, per section. */
+export const fetchContentOverview = (signal?: Signal) => request<Record<ContentKind, ContentOverviewEntry>>('/admin/content/overview', { ...admin, signal });
 
 /** One item, for the editor. */
 export const fetchContentItem = <K extends ContentKind>(kind: K, id: string, signal?: Signal) =>

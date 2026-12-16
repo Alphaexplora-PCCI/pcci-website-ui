@@ -1,11 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { createDirectoryListing, fetchAdminMembersPage, fetchAllAdminMembers, reinstateMembership, sendRenewalReminder, setMemberFeatured, terminateMembership, type AdminMembersPage } from '../../../shared/models/adminService';
+import {
+  createDirectoryListing,
+  fetchAdminMembersPage,
+  fetchAllAdminMembers,
+  reinstateMembership,
+  sendRenewalReminder,
+  setMemberFeatured,
+  terminateMembership,
+  type AdminMembersPage,
+  type MemberSort,
+} from '../../../shared/models/adminService';
 import type { AdminMemberRow } from '../../../shared/models/types';
 import { downloadCsv } from '../../../shared/utils/csv';
 import { daysUntil, industryLabel, membershipStatusLabel } from '../../../shared/utils/format';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 import { notify, useAdminAction, useAdminData } from './adminStore';
+import { useColumnChoice, useRowSelection } from './useTableControls';
 
 export type MemberFilter = 'all' | 'due' | 'expired' | 'unlisted' | 'featured' | 'terminated';
 export const MEMBER_FILTERS: { id: MemberFilter; label: string; hint: string }[] = [
@@ -16,6 +27,22 @@ export const MEMBER_FILTERS: { id: MemberFilter; label: string; hint: string }[]
   { id: 'featured', label: 'Featured', hint: 'Members shown on the home page.' },
   { id: 'terminated', label: 'Terminated', hint: 'Memberships the chamber ended. They can be reinstated from here.' },
 ];
+
+export const MEMBER_SORTS: { id: MemberSort; label: string; hint: string }[] = [
+  { id: 'name', label: 'Name A–Z', hint: 'Business name, alphabetical' },
+  { id: 'name_desc', label: 'Name Z–A', hint: 'Business name, reverse' },
+  { id: 'newest', label: 'Newest', hint: 'Most recently joined first' },
+  { id: 'renewal', label: 'Renewal date', hint: 'Soonest to end first' },
+];
+
+/** Columns that can be hidden from the Columns menu. */
+export const MEMBER_COLUMNS = [
+  { id: 'industry', label: 'Industry' },
+  { id: 'status', label: 'Membership' },
+  { id: 'renewal', label: 'Renewal' },
+  { id: 'contact', label: 'Contact' },
+] as const;
+export type MemberColumn = (typeof MEMBER_COLUMNS)[number]['id'];
 
 /** Rows per page. */
 export const MEMBERS_PAGE_SIZE = 10;
@@ -35,10 +62,14 @@ export const useAdminMembersViewModel = () => {
   const [params, setParams] = useSearchParams();
   const filter = (MEMBER_FILTERS.some((f) => f.id === params.get('filter')) ? params.get('filter') : 'all') as MemberFilter;
   const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
-  /** Tab and page in the URL; the first page and the All tab leave it clean. */
-  const go = (f: MemberFilter, p: number) => setParams({ ...(f === 'all' ? {} : { filter: f }), ...(p > 1 ? { page: String(p) } : {}) }, { replace: true });
+  const sort = (MEMBER_SORTS.some((o) => o.id === params.get('sort')) ? params.get('sort') : 'name') as MemberSort;
+  /** Tab, order and page in the URL; the defaults leave it clean. */
+  const go = (f: MemberFilter, p: number, so: MemberSort = sort) =>
+    setParams({ ...(f === 'all' ? {} : { filter: f }), ...(so === 'name' ? {} : { sort: so }), ...(p > 1 ? { page: String(p) } : {}) }, { replace: true });
   const setFilter = (f: MemberFilter) => go(f, 1);
   const setPage = (p: number) => go(filter, p);
+  /** A new order starts again from page 1. */
+  const setSort = (so: MemberSort) => go(filter, 1, so);
   const [query, setQueryState] = useState('');
   const q = useDebouncedValue(query.trim(), 300);
   /** A new search starts again from page 1. */
@@ -46,8 +77,8 @@ export const useAdminMembersViewModel = () => {
     setQueryState(v);
     if (page > 1) go(filter, 1);
   };
-  const key = `${filter}|${q}|${page}`;
-  const roster = useAdminData((signal) => fetchAdminMembersPage(filter, q, page, signal).then((r) => ({ ...r, key })), NO_PAGE, [filter, q, page]);
+  const key = `${filter}|${q}|${page}|${sort}`;
+  const roster = useAdminData((signal) => fetchAdminMembersPage(filter, q, page, signal, sort).then((r) => ({ ...r, key })), NO_PAGE, [filter, q, page, sort]);
   const data = roster.data;
   const counts = data.counts;
   const visible = data.rows;
@@ -60,6 +91,9 @@ export const useAdminMembersViewModel = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageLoading, data, page]);
   const [exporting, setExporting] = useState(false);
+  const columns = useColumnChoice<MemberColumn>('members', MEMBER_COLUMNS.map((c) => c.id));
+  const selection = useRowSelection(key, visible.map((r) => r.key));
+  const selectedRows = visible.filter((r) => selection.has(r.key));
 
   const isDue = (r: AdminMemberRow) => r.account?.status === 'ACTIVE' && (daysUntil(r.account.expiresOn) ?? 99) <= 30;
 
@@ -90,11 +124,19 @@ export const useAdminMembersViewModel = () => {
       if (status === 'EXPIRED') notify(`${nameOf(r)} is reinstated but their paid period is over, so it shows as expired until they renew.`);
     }, `${nameOf(r)}'s membership was reinstated.`);
 
-  /** Every row of the open tab and search, fetched only when the button is pressed. */
-  const exportCsv = async () => {
+  /** Ticked rows that can get a renewal reminder (renewal due or expired). */
+  const remindable = selectedRows.filter((r) => r.account && (isDue(r) || r.account.status === 'EXPIRED'));
+  const remindSelected = () =>
+    run('remind-selected', async () => {
+      for (const r of remindable) await sendRenewalReminder(r.account!.id);
+      selection.clear();
+    }, `Renewal reminders sent to ${remindable.length} ${remindable.length === 1 ? 'member' : 'members'}.`);
+
+  /** Every row of the open tab and search (or only the ticked rows), fetched only when the button is pressed. */
+  const exportCsv = async (only?: AdminMemberRow[]) => {
     setExporting(true);
     try {
-      const rows = await fetchAllAdminMembers(filter, q);
+      const rows = only ?? (await fetchAllAdminMembers(filter, q));
       downloadCsv(
         `pcci-members-${new Date().toISOString().slice(0, 10)}.csv`,
         ['Business', 'Member ID', 'Industry', 'Barangay', 'Member since', 'Status', 'Expires', 'Contact', 'Email'],
@@ -127,6 +169,13 @@ export const useAdminMembersViewModel = () => {
     exporting,
     filter,
     setFilter,
+    sort,
+    setSort,
+    columns,
+    selection,
+    selectedRows,
+    remindable,
+    remindSelected,
     counts,
     query,
     setQuery,

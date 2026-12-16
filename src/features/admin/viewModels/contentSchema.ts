@@ -206,3 +206,133 @@ export const parsePhotos = (v: string | boolean | undefined) =>
 
 export const serializePhotos = (photos: { src: string; caption: string }[]) =>
   photos.map((p) => `${p.src} | ${p.caption.replace(/\n/g, ' ')}`).join('\n');
+
+/* ── Cards (Manage content › a section) ─────────────────── */
+
+export type CardIcon = 'date' | 'author' | 'file' | 'lock' | 'globe' | 'photos' | 'briefcase' | 'building' | 'link' | 'mail' | 'phone' | 'gift' | 'group';
+
+/** What one content card shows; the view turns the icon names into pictures. */
+export interface ContentCard {
+  title: string;
+  /** The category (or affiliate type, officer group), shown as a pill. */
+  category: string | null;
+  image: string | null;
+  /** Keep the top of the picture in view (portraits). */
+  portrait?: boolean;
+  /** When there is no picture. */
+  placeholder: 'news' | 'file' | 'photos' | 'person' | 'partner';
+  /** Big text in the placeholder (a file type, an affiliate's short name). */
+  mark?: string;
+  meta: { icon: CardIcon; text: string; tone?: 'member' | 'warn' }[];
+  blurb: string | null;
+  /** Right side of the footer. */
+  aside: string | null;
+  /** The page visitors see it on. */
+  publicPath: string | null;
+  isSample: boolean;
+}
+
+const host = (url: string | null) => {
+  if (!url) return null;
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+};
+
+export const cardOf = (kind: ContentKind, item: AnyItem): ContentCard => {
+  switch (kind) {
+    case 'articles': {
+      const a = item as ContentMap['articles'];
+      return {
+        title: a.title,
+        category: a.category,
+        image: a.coverUrl,
+        placeholder: 'news',
+        meta: [
+          { icon: 'date', text: formatDate(a.date) },
+          { icon: 'author', text: a.author },
+        ],
+        blurb: a.excerpt || null,
+        aside: `${a.body.length} ${a.body.length === 1 ? 'paragraph' : 'paragraphs'}`,
+        publicPath: a.slug ? `/news/${a.slug}` : '/news',
+        isSample: a.isPlaceholder,
+      };
+    }
+    case 'resources': {
+      const r = item as ContentMap['resources'];
+      return {
+        title: r.title,
+        category: r.category,
+        image: null,
+        placeholder: 'file',
+        mark: r.hasFile ? r.fileType || 'PDF' : undefined,
+        meta: [
+          r.hasFile ? { icon: 'file', text: `${r.fileType || 'PDF'}${r.size ? `, ${r.size}` : ''}` } : { icon: 'file', text: 'No file uploaded yet', tone: 'warn' },
+          r.access === 'members' ? { icon: 'lock', text: 'Members only', tone: 'member' } : { icon: 'globe', text: 'Anyone can download' },
+          { icon: 'date', text: `Dated ${formatDate(r.updated)} on the website` },
+        ],
+        blurb: r.description || null,
+        aside: null,
+        publicPath: '/resources',
+        isSample: r.isPlaceholder,
+      };
+    }
+    case 'albums': {
+      const al = item as ContentMap['albums'];
+      return {
+        title: al.title,
+        category: al.category,
+        image: al.coverUrl ?? al.photos.find((p) => p.src)?.src ?? null,
+        placeholder: 'photos',
+        meta: [
+          { icon: 'date', text: formatDate(al.date) },
+          { icon: 'photos', text: `${al.photos.length} ${al.photos.length === 1 ? 'photo' : 'photos'}`, ...(al.photos.length === 0 ? { tone: 'warn' as const } : {}) },
+        ],
+        blurb: null,
+        aside: null,
+        publicPath: `/gallery/${al.id}`,
+        isSample: al.isPlaceholder,
+      };
+    }
+    case 'officers': {
+      const o = item as ContentMap['officers'];
+      return {
+        title: o.isPlaceholder ? `${o.position} (name to be announced)` : o.name,
+        category: o.group,
+        image: o.photoUrl,
+        portrait: true,
+        placeholder: 'person',
+        meta: [{ icon: 'briefcase', text: o.position }, ...(o.company ? [{ icon: 'building' as const, text: o.company }] : [])],
+        blurb: null,
+        aside: null,
+        publicPath: '/about#leadership',
+        isSample: o.isPlaceholder,
+      };
+    }
+    default: {
+      const af = item as ContentMap['affiliates'];
+      return {
+        title: af.name,
+        category: af.type,
+        image: null,
+        placeholder: 'partner',
+        mark: af.shortName || af.name.slice(0, 4),
+        meta: [
+          ...(af.website ? [{ icon: 'link' as const, text: host(af.website)! }] : []),
+          ...(af.email ? [{ icon: 'mail' as const, text: af.email }] : []),
+          ...(af.contactNumber ? [{ icon: 'phone' as const, text: af.contactNumber }] : []),
+          { icon: 'gift', text: `${af.memberBenefits.length} member ${af.memberBenefits.length === 1 ? 'benefit' : 'benefits'}`, ...(af.memberBenefits.length === 0 ? { tone: 'warn' as const } : {}) },
+        ],
+        blurb: af.partnershipRole || null,
+        aside: null,
+        publicPath: '/affiliates',
+        isSample: af.isPlaceholder,
+      };
+    }
+  }
+};
+
+/** What the Category menu is called in each section. */
+export const CATEGORY_LABEL: Record<ContentKind, string> = { articles: 'Category', resources: 'Category', albums: 'Category', officers: 'Group', affiliates: 'Type' };

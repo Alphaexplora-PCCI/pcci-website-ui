@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { fetchContentCounts, searchContent } from '../../../shared/models/adminService';
+import { fetchContentOverview, searchContent, type ContentOverviewEntry } from '../../../shared/models/adminService';
 import { isAbort } from '../../../shared/models/http';
 import type { ContentSearchHit, ContentSection } from '../../../shared/models/types';
 import { CONTENT_SECTIONS } from './contentSchema';
+import { formatDate } from '../../../shared/utils/format';
 import { useAdminData, useAdminRevision } from './adminStore';
 
 const LABEL: Record<ContentSection, string> = {
@@ -53,9 +54,25 @@ export interface SearchResult extends ContentSearchHit {
  * The query lives in the URL (?q=), so Back from an edit returns to the results.
  */
 export const useContentHubViewModel = () => {
-  const { data: counts } = useAdminData<Record<string, number>>((signal) => fetchContentCounts(signal), {});
+  const { data: overview, isLoading: overviewLoading } = useAdminData<Partial<Record<string, ContentOverviewEntry>>>((signal) => fetchContentOverview(signal), {});
   // Events have their own tab in the sidebar, so they are not a section here.
-  const sections = CONTENT_SECTIONS.map((s) => ({ slug: s.slug, label: s.label, description: s.description, count: counts[s.slug] }));
+  const sections = CONTENT_SECTIONS.map((s) => {
+    const o = overview[s.id];
+    return {
+      id: s.id,
+      slug: s.slug,
+      label: s.label,
+      noun: s.noun,
+      publicPath: s.publicPath,
+      description: s.description,
+      count: o?.total,
+      samples: o?.samples ?? 0,
+      recent: o?.recent ?? 0,
+      lastUpdated: o?.lastUpdated ? formatDate(o.lastUpdated.slice(0, 10)) : null,
+    };
+  });
+  const sum = (k: 'total' | 'samples' | 'recent') => Object.values(overview).reduce((n, o) => n + (o?.[k] ?? 0), 0);
+  const totals = { loaded: !overviewLoading, items: sum('total'), samples: sum('samples'), recent: sum('recent') };
 
   // What's typed lives in state (instant); the URL copy is updated after a
   // short pause, so typing fast never loses letters.
@@ -103,5 +120,5 @@ export const useContentHubViewModel = () => {
     .map((s) => ({ slug: s.slug, label: s.label, count: results.hits.filter((h) => h.section === s.slug).length }))
     .filter((s) => s.count > 0);
 
-  return { returnTo: `/admin/content${debounced ? `?q=${encodeURIComponent(debounced)}` : ''}`, sections, query, setQuery, searching, pending, results: searching ? results.hits : [], resultsFor: results.for, bySection };
+  return { totals, returnTo: `/admin/content${debounced ? `?q=${encodeURIComponent(debounced)}` : ''}`, sections, query, setQuery, searching, pending, results: searching ? results.hits : [], resultsFor: results.for, bySection };
 };
