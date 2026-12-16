@@ -140,7 +140,9 @@ export const useMemberProfileViewModel = (slug: string, relatedInView = false) =
 };
 
 /** Where the API serves a member's card picture (the API's own address, without /api/v1). */
-const cardImageUrl = (slug: string) => `${API_BASE_URL.replace(/\/api\/v\d+$/, '')}/og/members/${encodeURIComponent(slug)}.png`;
+const cardImageUrl = (slug: string) => `${API_BASE_URL.replace(/\/api\/v\d+$/, '')}/og/members/${encodeURIComponent(slug)}.png?v=${CARD_VERSION}`;
+/** Same as the API's CARD_VERSION (src/share/share.service.ts); raise both when the card's design changes. */
+const CARD_VERSION = 2;
 
 export type ShareTarget = 'messenger' | 'facebook' | 'whatsapp' | 'viber' | 'x' | 'email';
 
@@ -148,7 +150,7 @@ export type ShareTarget = 'messenger' | 'facebook' | 'whatsapp' | 'viber' | 'x' 
  * ViewModel for sharing a member's profile. The link is the profile's own
  * address; apps that preview links (Messenger, Facebook, Viber, WhatsApp, X)
  * show the member's certificate card with it (see the API's share module and
- * vercel.json). On phones the device's own share sheet comes first.
+ * vercel.json). The Share button opens the device's own share sheet.
  */
 export const useShareMemberViewModel = (member: Pick<Member, 'slug' | 'businessName'> | null) => {
   const [open, setOpen] = useState(false);
@@ -171,12 +173,20 @@ export const useShareMemberViewModel = (member: Pick<Member, 'slug' | 'businessN
     }
   };
 
-  /** The device's share sheet (Messenger, Viber, SMS…); quietly does nothing if the person closes it. */
-  const nativeShare = async () => {
+  /**
+   * What the Share button does: the device's own share sheet (Messenger,
+   * Viber, WhatsApp, SMS…) where the browser has one, otherwise our share
+   * box. Closing the sheet does nothing; if the sheet can't open, the box does.
+   */
+  const share = async () => {
+    if (!canNativeShare) {
+      setOpen(true);
+      return;
+    }
     try {
       await navigator.share({ title: text, text, url });
-    } catch {
-      /* closed */
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setOpen(true);
     }
   };
 
@@ -207,5 +217,5 @@ export const useShareMemberViewModel = (member: Pick<Member, 'slug' | 'businessN
     }
   };
 
-  return { open, setOpen, url, image, copied, copyLink, canNativeShare, nativeShare, touch, links, downloadCard, busy };
+  return { open, setOpen, url, image, copied, copyLink, share, touch, links, downloadCard, busy };
 };

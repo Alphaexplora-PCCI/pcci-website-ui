@@ -35,11 +35,11 @@ const TARGETS: { id: ShareTarget; label: string; icon: ReactNode; tone: string; 
   { id: 'email', label: 'Email', icon: <Mail className="h-5 w-5" aria-hidden />, tone: 'bg-slate' },
 ];
 
-/** The Share button beside the back link. */
+/** The Share button beside the back link: straight to the device's share sheet. */
 export const ShareButton = ({ vm }: { vm: ShareVm }) => (
   <button
     type="button"
-    onClick={() => vm.setOpen(true)}
+    onClick={() => void vm.share()}
     className="inline-flex h-10 items-center gap-2 rounded-full border border-cobalt-deep/30 bg-white px-4 text-sm font-semibold text-cobalt-deep shadow-sm transition-colors hover:border-cobalt-deep hover:bg-cobalt-deep hover:text-white"
   >
     <Share2 className="h-4 w-4" aria-hidden /> Share
@@ -47,8 +47,9 @@ export const ShareButton = ({ vm }: { vm: ShareVm }) => (
 );
 
 /**
- * The share dialog: the card people will see with the link, the link to copy,
- * the apps to send it with, and the card picture to download.
+ * The share box, for browsers with no share sheet of their own (or when the
+ * sheet can't open): the card people will see with the link, the link to
+ * copy, the apps to send it with, and the card picture to download.
  */
 export const ShareSheet = ({ vm, name }: { vm: ShareVm; name: string }) => {
   const [loaded, setLoaded] = useState(false);
@@ -60,16 +61,6 @@ export const ShareSheet = ({ vm, name }: { vm: ShareVm; name: string }) => {
         {!loaded && <div className="absolute inset-0 animate-pulse bg-line/50" aria-hidden />}
         <img src={vm.image} alt={`${name}'s PCCI New Marikina member card`} onLoad={() => setLoaded(true)} className={`h-full w-full object-cover transition-opacity ${loaded ? 'opacity-100' : 'opacity-0'}`} />
       </div>
-
-      {vm.canNativeShare && (
-        <button
-          type="button"
-          onClick={() => void vm.nativeShare()}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-night py-3 text-sm font-semibold text-white hover:bg-cobalt"
-        >
-          <Share2 className="h-4 w-4" aria-hidden /> Share with an app on this device
-        </button>
-      )}
 
       <div className="mt-5">
         <label htmlFor="share-link" className="text-[12px] font-bold tracking-[0.12em] text-slate uppercase">
