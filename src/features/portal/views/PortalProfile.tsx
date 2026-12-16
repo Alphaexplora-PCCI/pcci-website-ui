@@ -8,6 +8,8 @@ import { CTAButton } from '../../../shared/components/CTAButton';
 import { Notice } from '../../../shared/components/Notice';
 import { PanelSkeleton } from '../../../shared/components/Skeleton';
 import { INDUSTRY_GROUPS } from '../../../shared/models/content/industries';
+import { BUSINESS_TYPES, MARIKINA_BARANGAYS } from '../../../shared/models/content/barangays';
+import type { BusinessType } from '../../../shared/models/types';
 
 const Err = ({ msg }: { msg?: string }) => (msg ? <span className="mt-1 block text-sm font-medium text-maroon-700">{msg}</span> : null);
 
@@ -116,6 +118,45 @@ export const PortalProfile = () => {
               <span className="mt-1 block text-xs text-slate">Shown as your industry in the Members Directory.</span>
             </label>
           )}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold text-ink">
+                Barangay <span className="text-maroon-700">*</span>
+              </span>
+              <select
+                value={d.barangay}
+                onChange={(e) => vm.set('barangay', e.target.value)}
+                className="field-input cursor-pointer"
+                aria-invalid={vm.errors.barangay ? true : undefined}
+              >
+                <option value="" disabled>
+                  Select your barangay
+                </option>
+                {MARIKINA_BARANGAYS.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Err msg={vm.errors.barangay} />
+            {vm.legacyBarangay && !d.barangay && (
+              <span className="mt-1 block text-xs text-slate">Your listing currently shows “Brgy. {vm.legacyBarangay}”. Choose the barangay where your business is.</span>
+            )}
+          </div>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-ink">Who you sell to</span>
+            <select value={d.businessType} onChange={(e) => vm.set('businessType', e.target.value as BusinessType)} className="field-input cursor-pointer">
+              {BUSINESS_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         <label className="block">

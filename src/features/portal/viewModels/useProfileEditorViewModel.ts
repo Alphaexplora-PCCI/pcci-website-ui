@@ -6,8 +6,9 @@ import { errorMessage } from '../../../shared/models/http';
 import type { Member } from '../../../shared/models/types';
 import { isEmail } from '../../../shared/utils/validation';
 import { INDUSTRY_NAMES, OTHER_INDUSTRY } from '../../../shared/models/content/industries';
+import { isMarikinaBarangay } from '../../../shared/models/content/barangays';
 
-type Editable = Pick<Member, 'industry' | 'tagline' | 'description' | 'products' | 'address' | 'phone' | 'email' | 'website' | 'facebook' | 'perk' | 'logoUrl'> & { industryOther: string };
+type Editable = Pick<Member, 'industry' | 'businessType' | 'barangay' | 'tagline' | 'description' | 'products' | 'address' | 'phone' | 'email' | 'website' | 'facebook' | 'perk' | 'logoUrl'> & { industryOther: string };
 
 /** ViewModel for Portal › Business profile (the public directory listing). */
 export const useProfileEditorViewModel = () => {
@@ -29,7 +30,9 @@ export const useProfileEditorViewModel = () => {
     const { tagline, description, products, address, phone, email, website, facebook, perk, logoUrl } = member;
     // Older listings may hold an industry outside the list; the member then picks one.
     const industry = INDUSTRY_NAMES.includes(member.industry) ? member.industry : '';
-    setDraft({ industry, industryOther: member.industryOther ?? '', tagline, description, products, address, phone, email, website, facebook, perk, logoUrl });
+    // New listings start with "Marikina City"; the member picks their barangay.
+    const barangay = isMarikinaBarangay(member.barangay) ? member.barangay : '';
+    setDraft({ industry, industryOther: member.industryOther ?? '', businessType: member.businessType, barangay, tagline, description, products, address, phone, email, website, facebook, perk, logoUrl });
   }
 
   // Revoke object URLs we create for logo previews.
@@ -62,15 +65,21 @@ export const useProfileEditorViewModel = () => {
   };
   const removeProduct = (p: string) => draft && set('products', draft.products.filter((x) => x !== p));
 
-  const preview = useMemo<Member | null>(() => (member && draft ? { ...member, ...draft, industry: draft.industry || member.industry } : null), [member, draft]);
+  const preview = useMemo<Member | null>(
+    () => (member && draft ? { ...member, ...draft, industry: draft.industry || member.industry, barangay: draft.barangay || member.barangay } : null),
+    [member, draft],
+  );
   /** The industry an older listing still shows, when it is not one of the PSIC sections. */
   const legacyIndustry = member && !INDUSTRY_NAMES.includes(member.industry) ? member.industry : null;
+  /** What the listing shows now when it is not one of the barangays (e.g. "Marikina City" on a new listing). */
+  const legacyBarangay = member && !isMarikinaBarangay(member.barangay) ? member.barangay : null;
 
   const save = async () => {
     if (!draft || !member) return;
     const e: Partial<Record<keyof Editable, string>> = {};
     if (!INDUSTRY_NAMES.includes(draft.industry)) e.industry = 'Choose your industry.';
     if (draft.industry === OTHER_INDUSTRY && !draft.industryOther.trim()) e.industryOther = 'Please say what your business does.';
+    if (!isMarikinaBarangay(draft.barangay)) e.barangay = 'Choose your barangay.';
     if (draft.tagline.trim().length < 3) e.tagline = 'Add a short tagline.';
     if (draft.description.trim().length < 20) e.description = 'Describe your business in at least 20 characters.';
     if (draft.email && !isEmail(draft.email)) e.email = 'Check the email address.';
@@ -109,6 +118,7 @@ export const useProfileEditorViewModel = () => {
     saveError,
     save,
     legacyIndustry,
+    legacyBarangay,
     otherIndustry: draft?.industry === OTHER_INDUSTRY,
     canEdit: account?.status === 'ACTIVE' && Boolean(slug),
     terminated: account?.status === 'TERMINATED',
