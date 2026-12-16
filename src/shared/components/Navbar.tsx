@@ -94,7 +94,7 @@ export const Navbar = () => {
   }, [open, lenis]);
 
   // The portal, login and directory pages have light backgrounds, keep the bar solid there.
-  const lightPage = pathname.startsWith('/portal') || pathname.startsWith('/login') || pathname.startsWith('/pay') || pathname === '/members' || pathname === '/affiliates' || pathname === '/news' || pathname.startsWith('/news/') || pathname === '/resources';
+  const lightPage = pathname.startsWith('/portal') || pathname.startsWith('/login') || pathname.startsWith('/pay') || pathname === '/members' || pathname.startsWith('/members/') || pathname === '/affiliates' || pathname === '/news' || pathname.startsWith('/news/') || pathname === '/resources';
   const solid = scrolled || lightPage;
   const accountName = account ? `${account.person.firstName} ${account.person.lastName}` : '';
 

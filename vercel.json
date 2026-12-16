@@ -2,6 +2,21 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/members/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|WhatsApp|TelegramBot|Slackbot|Discordbot|LinkedInBot|Viber|SkypeUriPreview|redditbot|Pinterest|Embedly|Iframely).*"
+        }
+      ],
+      "destination": "https://pcci-backend-v1.onrender.com/share/members/:slug"
+    },
+    {
+      "source": "/og/:path*",
+      "destination": "https://pcci-backend-v1.onrender.com/og/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

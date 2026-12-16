@@ -36,7 +36,7 @@ const QUICK_ACTIONS: QuickAction[] = [
 ];
 
 /** How many items each home section shows (and fetches). */
-const HOME = { events: 4, members: 6, news: 3 } as const;
+const HOME = { events: 4, members: 6, news: 8 } as const;
 
 /*
  * Home page ViewModels, one per section, so a section loads only its own
@@ -99,12 +99,28 @@ export const useFeaturedMembersViewModel = () => {
   return { featuredMembers: members.data, membersPhoto: photos.data[1] ?? photos.data[0] ?? null };
 };
 
-/** The latest articles; published ones before samples. */
+/**
+ * "From the chamber", laid out like a news site's front block: a lead story,
+ * two more beside it, and the latest headlines in a box. Published articles
+ * come before samples.
+ */
 export const useLatestNewsViewModel = () => {
   // A few extra, so samples can step aside for real articles.
   const articles = useAsyncResource<Article[]>((signal) => fetchLatestArticles(HOME.news * 2, signal), []);
-  const latestNews = [...articles.data.filter((a) => !a.isPlaceholder), ...articles.data.filter((a) => a.isPlaceholder)].slice(0, HOME.news);
-  return { latestNews };
+  const ordered = [...articles.data.filter((a) => !a.isPlaceholder), ...articles.data.filter((a) => a.isPlaceholder)].slice(0, HOME.news);
+  const [lead = null, ...others] = ordered;
+  const second = others.slice(0, 2);
+  const shown = new Set([lead?.id, ...second.map((a) => a.id)]);
+  const byDate = [...articles.data].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+  // The box on the right: the newest headlines not already in the pictures (all of them when there are only a few).
+  const more = byDate.filter((a) => !shown.has(a.id));
+  return {
+    lead,
+    second,
+    headlines: (more.length >= 3 ? more : byDate).slice(0, 5),
+    isLoading: articles.isLoading,
+    today: new Date().toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' }),
+  };
 };
 
 /** Partner logos strip. */

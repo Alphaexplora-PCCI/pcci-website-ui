@@ -4,7 +4,7 @@ import { Search, X } from 'lucide-react';
 import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { useNewsViewModel } from '../viewModels/useNewsViewModel';
-import { LatestBox, OverlayStory, StoryCard } from './NewsParts';
+import { LatestBox, OverlayStory, StoryCard } from '../../../shared/components/NewsCards';
 
 /** Grey blocks in the front page's shape while the first stories load. */
 const FrontSkeleton = () => (

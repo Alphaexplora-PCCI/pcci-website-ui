@@ -9,7 +9,7 @@ import { CTAButton } from '../../../shared/components/CTAButton';
 import { Loader } from '../../../shared/components/Loader';
 import { Seal } from '../../../shared/components/Seal';
 import { formatDate } from '../../../shared/utils/format';
-import { LatestBox, SectionTag, StoryCard } from './NewsParts';
+import { LatestBox, SectionTag, StoryCard } from '../../../shared/components/NewsCards';
 
 const FacebookIcon = () => (
   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
