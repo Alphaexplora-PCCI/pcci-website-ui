@@ -1,5 +1,5 @@
 /**
- * The version tag on a member's share-card picture (/og/members/:slug.png?v=…).
+ * The version in a member's share-card picture name (/og/members/:slug.:version.png).
  * It changes whenever something drawn on the card changes, so Messenger,
  * Viber, Facebook and browsers fetch the new picture instead of an old copy.
  *

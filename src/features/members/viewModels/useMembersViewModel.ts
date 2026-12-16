@@ -141,7 +141,7 @@ export const useMemberProfileViewModel = (slug: string, relatedInView = false) =
 };
 
 /** The member's card picture (served by the API; on the live site also at /og through vercel.json). */
-const cardImageUrl = (m: Member) => `${API_BASE_URL.replace(/\/api\/v\d+$/, '')}/og/members/${encodeURIComponent(m.slug)}.png?v=${cardVersion(m)}`;
+const cardImageUrl = (m: Member) => `${API_BASE_URL.replace(/\/api\/v\d+$/, '')}/og/members/${encodeURIComponent(m.slug)}.${cardVersion(m)}.png`;
 
 export type ShareTarget = 'messenger' | 'facebook' | 'whatsapp' | 'viber' | 'x' | 'email';
 
@@ -183,7 +183,8 @@ export const useShareMemberViewModel = (member: Member | null) => {
       return;
     }
     try {
-      await navigator.share({ title: text, text, url });
+      // The link only: chat apps then show it as a full preview card (picture, name, site), like any shared page.
+      await navigator.share({ url });
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) setOpen(true);
     }
@@ -192,8 +193,8 @@ export const useShareMemberViewModel = (member: Member | null) => {
   const links: Record<ShareTarget, string> = {
     messenger: `fb-messenger://share/?link=${encodeURIComponent(url)}`,
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
-    whatsapp: `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`,
-    viber: `viber://forward?text=${encodeURIComponent(`${text} ${url}`)}`,
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(url)}`,
+    viber: `viber://forward?text=${encodeURIComponent(url)}`,
     x: `https://x.com/intent/post?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`,
     email: `mailto:?subject=${encodeURIComponent(text)}&body=${encodeURIComponent(`${text}\n${url}`)}`,
   };

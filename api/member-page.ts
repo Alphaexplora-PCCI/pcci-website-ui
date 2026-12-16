@@ -7,7 +7,7 @@
  * shows the member's card, and people get the normal page. No user-agent
  * guessing, so in-app browsers (Viber's, Messenger's) work like any other.
  *
- * The card picture is /og/members/:slug.png, which vercel.json passes to the API.
+ * The card picture is /og/members/:slug.:version.png, which vercel.json passes to the API.
  * If the API is slow (Render waking up) the page is sent without the member's
  * tags rather than keeping the visitor waiting.
  */
@@ -70,7 +70,7 @@ const loadMember = async (slug: string): Promise<Member | null> => {
 
 const tagsFor = (m: Member, origin: string) => {
   const url = `${origin}/members/${m.slug}`;
-  const image = `${origin}/og/members/${m.slug}.png?v=${cardVersion(m)}`;
+  const image = `${origin}/og/members/${m.slug}.${cardVersion(m)}.png`;
   const title = `${m.businessName} · ${SITE_NAME} member`;
   const description = [m.tagline?.trim().replace(/[.\s]+$/, ''), `Brgy. ${m.barangay}, Marikina`, `Member since ${m.memberSince}`].filter(Boolean).join(' · ');
   const e = escapeHtml;
