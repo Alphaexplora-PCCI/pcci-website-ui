@@ -5,6 +5,7 @@ import { useInfiniteList } from '../../../shared/hooks/useInfiniteList';
 import { fetchAffiliatesPage, fetchMemberBySlug, fetchMemberFacets, fetchMembersPage, fetchRelatedMembers, fetchUpcomingEvents } from '../../../shared/models/apiService';
 import type { Affiliate, ChamberEvent, Industry, Member } from '../../../shared/models/types';
 import { API_BASE_URL } from '../../../shared/models/http';
+import { cardVersion } from '../../../shared/utils/cardVersion';
 import { SECTORS, sectorOf, type Sector } from '../../../shared/models/content/industries';
 
 export type IndustryFilter = Industry | 'All';
@@ -139,10 +140,8 @@ export const useMemberProfileViewModel = (slug: string, relatedInView = false) =
   return { member, related, isLoading, notFound: !isLoading && !member };
 };
 
-/** Where the API serves a member's card picture (the API's own address, without /api/v1). */
-const cardImageUrl = (slug: string) => `${API_BASE_URL.replace(/\/api\/v\d+$/, '')}/og/members/${encodeURIComponent(slug)}.png?v=${CARD_VERSION}`;
-/** Same as the API's CARD_VERSION (src/share/share.service.ts); raise both when the card's design changes. */
-const CARD_VERSION = 2;
+/** The member's card picture (served by the API; on the live site also at /og through vercel.json). */
+const cardImageUrl = (m: Member) => `${API_BASE_URL.replace(/\/api\/v\d+$/, '')}/og/members/${encodeURIComponent(m.slug)}.png?v=${cardVersion(m)}`;
 
 export type ShareTarget = 'messenger' | 'facebook' | 'whatsapp' | 'viber' | 'x' | 'email';
 
@@ -152,13 +151,13 @@ export type ShareTarget = 'messenger' | 'facebook' | 'whatsapp' | 'viber' | 'x' 
  * show the member's certificate card with it (see the API's share module and
  * vercel.json). The Share button opens the device's own share sheet.
  */
-export const useShareMemberViewModel = (member: Pick<Member, 'slug' | 'businessName'> | null) => {
+export const useShareMemberViewModel = (member: Member | null) => {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const url = member && typeof window !== 'undefined' ? `${window.location.origin}/members/${member.slug}` : '';
   const text = member ? `${member.businessName}, a member of PCCI New Marikina` : '';
-  const image = member ? cardImageUrl(member.slug) : '';
+  const image = member ? cardImageUrl(member) : '';
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   /** Phones and tablets (the app links below open apps, not web pages). */
   const touch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);

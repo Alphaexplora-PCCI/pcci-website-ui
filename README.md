@@ -106,6 +106,7 @@ Every screen fetches only what it shows, only when it is shown:
 - Photos are `.webp`; below-the-fold images use `loading="lazy"` + `decoding="async"`.
 - Pages are lazy-loaded per route; home sections below the first screen load only when scrolled near (`WhenVisible`), and so does their data (see above).
 - `vercel.json`: hashed `/assets/*` cached for a year (immutable), `/images/*` for 30 days, `index.html` always revalidated, SPA rewrite for deep links.
+- Shared member links: `vercel.json` sends `/members/:slug` to the Vercel Function `api/member-page.ts`, which returns the normal page with the member's link-preview tags, so Messenger, Viber, WhatsApp and Facebook show the member's card. `/og/*` (the card picture) goes to the API. If the design of the card changes, raise `CARD_DESIGN` in `src/shared/utils/cardVersion.ts` and `api/member-page.ts`, and `CARD_VERSION` in the API.
 
 ## Placeholder content (replace before launch)
 
