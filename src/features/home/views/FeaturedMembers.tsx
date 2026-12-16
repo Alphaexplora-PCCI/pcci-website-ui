@@ -1,51 +1,44 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { useFeaturedMembersViewModel } from '../viewModels/useHomeViewModel';
-import { SectionHeading } from '../../../shared/components/SectionHeading';
-import { RiverCutImage } from '../../../shared/components/RiverCutImage';
 import { Notice } from '../../../shared/components/Notice';
-import { LedgerList } from '../../../shared/components/Ledger';
-import { MemberRow } from '../../../shared/components/MemberRow';
+import { RegisterRule } from '../../../shared/components/RegisterRule';
+import { CertificateGrid, CertificateSkeleton } from '../../../shared/components/MemberCertificates';
 
 /**
- * SUPPORT LOCAL, featured members as a numbered directory index (the same
- * typographic ledger as "What brings you to the chamber?"), beside a real
- * photo of members that stays in view on desktop.
+ * SUPPORT LOCAL: a few featured members as the same membership certificates
+ * the Members directory uses (logo, name, tagline, classification and the
+ * "member since" stamp), one row on a desktop screen, with a way through to
+ * the full register. A light cobalt band (mist) sets it apart from the
+ * paper-coloured About section above and the community photos below.
  */
 export const FeaturedMembers = () => {
-  const { featuredMembers: members, membersPhoto } = useFeaturedMembersViewModel();
+  const vm = useFeaturedMembersViewModel();
+  if (!vm.isLoading && vm.featuredMembers.length === 0) return null;
 
   return (
-    <section className="relative bg-paper py-20 sm:py-28" aria-labelledby="featured-members-title">
+    <section className="relative bg-mist py-16 sm:py-20" aria-labelledby="featured-members-title">
       <div className="container-page">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <SectionHeading id="featured-members-title" title="Support local. Do business with members." />
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="max-w-2xl">
+            <h2 id="featured-members-title" className="font-display text-3xl leading-tight font-extrabold text-night sm:text-4xl">
+              Support local. Do business with members.
+            </h2>
+            <p className="mt-2 text-slate">Verified, dues-paying Marikina businesses from the chamber’s register.</p>
+          </div>
           <Link to="/members" className="link-arrow shrink-0">
             Browse the directory <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-        {members.some((m) => m.isPlaceholder) && (
-          <Notice tone="sample" className="mt-8">
+        <RegisterRule className="mt-6 mb-8" />
+
+        {vm.hasSamples && (
+          <Notice tone="sample" className="mb-6">
             Sample listings shown for layout. Featured members will be selected by the Secretariat.
           </Notice>
         )}
 
-        <div className="mt-12 grid gap-10 lg:grid-cols-12 lg:gap-12">
-          {membersPhoto && (
-            <div className="lg:col-span-5">
-              <figure className="lg:sticky lg:top-28">
-                <RiverCutImage src={membersPhoto.src} alt={membersPhoto.caption} from={0.1} to={0.5} className="aspect-[4/3] w-full lg:aspect-[4/5]" objectPosition="50% 40%" />
-                <figcaption className="mt-3 text-sm text-slate">{membersPhoto.caption}</figcaption>
-              </figure>
-            </div>
-          )}
-
-          <LedgerList className={membersPhoto ? 'lg:col-span-7' : 'lg:col-span-12'}>
-            {members.map((m, i) => (
-              <MemberRow key={m.id} member={m} index={i + 1} delay={(i % 3) * 0.05} />
-            ))}
-          </LedgerList>
-        </div>
+        {vm.isLoading ? <CertificateSkeleton count={vm.count} label="Loading featured members" /> : <CertificateGrid members={vm.featuredMembers} swipe />}
       </div>
     </section>
   );

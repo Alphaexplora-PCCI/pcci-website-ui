@@ -36,7 +36,7 @@ const QUICK_ACTIONS: QuickAction[] = [
 ];
 
 /** How many items each home section shows (and fetches). */
-const HOME = { events: 4, members: 6, news: 8 } as const;
+const HOME = { events: 4, members: 4, news: 8 } as const;
 
 /*
  * Home page ViewModels, one per section, so a section loads only its own
@@ -92,11 +92,16 @@ export const useFeaturedEventsViewModel = () => {
   return { upcoming: events.data, isLoadingEvents: events.isLoading };
 };
 
-/** Members featured by the Secretariat, plus one community photo beside them. */
+/** Members featured by the Secretariat: one row of certificates, as in the directory. */
 export const useFeaturedMembersViewModel = () => {
   const members = useAsyncResource<Member[]>((signal) => fetchFeaturedMembers(HOME.members, signal), []);
-  const photos = useAsyncResource(() => fetchHomePhotos(), []);
-  return { featuredMembers: members.data, membersPhoto: photos.data[1] ?? photos.data[0] ?? null };
+  return {
+    featuredMembers: members.data,
+    isLoading: members.isLoading,
+    hasSamples: members.data.some((m) => m.isPlaceholder),
+    /** How many certificates to hold space for while loading. */
+    count: HOME.members,
+  };
 };
 
 /**

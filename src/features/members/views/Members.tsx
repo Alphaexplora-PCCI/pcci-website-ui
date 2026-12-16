@@ -11,7 +11,7 @@ import { CTAButton } from '../../../shared/components/CTAButton';
 import { LoadMoreSentinel } from '../../../shared/components/LoadMoreSentinel';
 import { DirectoryFilters } from './DirectoryFilters';
 import { PartnerStrip } from './PartnerStrip';
-import { CertificateGrid, CertificateSkeleton } from './MemberCertificates';
+import { CertificateGrid, CertificateSkeleton } from '../../../shared/components/MemberCertificates';
 
 /**
  * Members directory as "The Register": a publication masthead with the

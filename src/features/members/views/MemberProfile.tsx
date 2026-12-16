@@ -11,7 +11,7 @@ import { CTAButton } from '../../../shared/components/CTAButton';
 import { Loader } from '../../../shared/components/Loader';
 import { Seal } from '../../../shared/components/Seal';
 import { industryLabel } from '../../../shared/utils/format';
-import { CertificateFrame, CertificateGrid, SinceStamp } from './MemberCertificates';
+import { CertificateFrame, CertificateGrid, SinceStamp } from '../../../shared/components/MemberCertificates';
 
 /** "https://www.example.ph/" → "example.ph" (shorter, and it wraps well on a phone). */
 const displayUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');

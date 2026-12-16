@@ -27,14 +27,14 @@ export const Home = memo(() => (
     <WhenVisible minHeight="720px">
       <AboutSnapshot />
     </WhenVisible>
+    <WhenVisible minHeight="560px">
+      <FeaturedMembers />
+    </WhenVisible>
     <WhenVisible minHeight="760px">
       <CommunityPhotos />
     </WhenVisible>
     <WhenVisible minHeight="180px">
       <AffiliatesStrip />
-    </WhenVisible>
-    <WhenVisible minHeight="900px">
-      <FeaturedMembers />
     </WhenVisible>
     <WhenVisible minHeight="760px">
       <LatestNews />
