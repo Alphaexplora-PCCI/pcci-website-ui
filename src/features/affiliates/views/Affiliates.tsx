@@ -8,8 +8,8 @@ import { AffiliateGrid } from './AffiliateGrid';
 
 /**
  * Affiliates & partners as "The Register": masthead with the figures, the
- * partners as numbered entries by type, then what partnerships open up for
- * members.
+ * partners as business cards pinned to a wall (by type), then what
+ * partnerships open up for members.
  */
 export const Affiliates = memo(() => {
   const vm = useAffiliatesViewModel();

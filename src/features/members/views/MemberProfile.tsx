@@ -88,8 +88,8 @@ export const MemberProfile = memo(() => {
 
           {/* Signature line and the stamp */}
           <div className="mt-8 flex flex-col items-center gap-5 border-t border-cobalt-deep/20 pt-6 text-center sm:mt-10 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:pt-5 sm:text-left">
-            <p className="flex min-w-0 flex-col items-center gap-2 text-[12.5px] text-slate sm:flex-row sm:gap-2.5 sm:text-[13px]">
-              <BadgeCheck className="h-5 w-5 shrink-0 text-cobalt-deep" aria-hidden />
+            <p className="flex min-w-0 items-start gap-2.5 text-left text-[12.5px] text-slate sm:items-center sm:text-[13px]">
+              <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-cobalt-deep sm:mt-0" aria-hidden />
               <span>
                 <span className="block font-semibold text-night">Verified, dues-paying member</span>
                 Listed in the Marikina business register by the Secretariat
